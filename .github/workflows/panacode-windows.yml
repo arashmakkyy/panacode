@@ -118,6 +118,10 @@ jobs:
         env:
           OPENCODE_TARGET: windows-x64
 
+      - name: Exercise Windows installer directory isolation
+        working-directory: packages/desktop
+        run: bun test ./script/windows-installer.test.ts -t "a directory named after its app ID"
+
       - name: Checksum
         working-directory: dist/desktop
         run: |

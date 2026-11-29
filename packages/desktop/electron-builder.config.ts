@@ -52,7 +52,7 @@ function linuxExecutableName(appId: string): string {
   return appId.replace(/\.desktop$/, "")
 }
 
-const getBase = (appId: string): Configuration => {
+const getBase = (appId: string, packageName: string): Configuration => {
   const target = getCurrentCli()
   const desktopName = `${appId}.desktop`
 
@@ -70,8 +70,8 @@ const getBase = (appId: string): Configuration => {
     // https://www.electron.build/docs/linux/
     // Release builds take their version from OPENCODE_VERSION instead of rewriting package.json.
     extraMetadata: process.env.OPENCODE_VERSION
-      ? { desktopName, version: process.env.OPENCODE_VERSION }
-      : { desktopName },
+      ? { name: packageName, desktopName, version: process.env.OPENCODE_VERSION }
+      : { name: packageName, desktopName },
     files: [
       "out/**/*",
       "resources/**/*",
@@ -207,7 +207,8 @@ const getBase = (appId: string): Configuration => {
 export function getConfig() {
   const channel = resolveChannel()
   const appId = APP_IDS[channel]
-  const base = getBase(appId)
+  const packageName = channel === "prod" ? "panacode-desktop" : `panacode-desktop-${channel}`
+  const base = getBase(appId, packageName)
 
   switch (channel) {
     case "dev": {
@@ -215,7 +216,7 @@ export function getConfig() {
         ...base,
         appId,
         productName: "Panacode Dev",
-        deb: { fpm: [...previewCompressionFpm("deb"), metainfoFpm(appId)] },
+        deb: { packageName: `panacode-${channel}`, fpm: [...previewCompressionFpm("deb"), metainfoFpm(appId)] },
         rpm: {
           packageName: "panacode-dev",
           fpm: [rpmNoBuildIdLinksFpm, ...previewCompressionFpm("rpm"), metainfoFpm(appId)],
@@ -229,7 +230,7 @@ export function getConfig() {
         appId,
         productName: "Panacode Beta",
         protocols: { name: "Panacode Beta", schemes: ["panacode"] },
-        deb: { fpm: [...previewCompressionFpm("deb"), metainfoFpm(appId)] },
+        deb: { packageName: `panacode-${channel}`, fpm: [...previewCompressionFpm("deb"), metainfoFpm(appId)] },
         rpm: {
           packageName: "panacode-beta",
           fpm: [rpmNoBuildIdLinksFpm, ...previewCompressionFpm("rpm"), metainfoFpm(appId)],
@@ -248,7 +249,7 @@ export function getConfig() {
         mac: { ...base.mac, icon: "resources/icons/icon.icon" },
         // The DMG volume icon would otherwise use the same actool-generated ICNS.
         dmg: { icon: "resources/icons/icon.icns" },
-        deb: { fpm: [metainfoFpm(appId)] },
+        deb: { packageName: "panacode", fpm: [metainfoFpm(appId)] },
         rpm: { packageName: "panacode", fpm: [rpmNoBuildIdLinksFpm, metainfoFpm(appId)] },
       }
     }

@@ -51,6 +51,8 @@ test.each(channels)("channel identity for $channel", ({ channel, appId }) => {
   const config = load(channel)
   expect(config.appId).toBe(appId)
   expect(config.publish).toBeNull()
+  expect(config.extraMetadata?.name).toBe(channel === "prod" ? "panacode-desktop" : `panacode-desktop-${channel}`)
+  expect(config.deb?.packageName).toBe(channel === "prod" ? "panacode" : `panacode-${channel}`)
   expect(config.extraMetadata?.desktopName).toBe(`${appId}.desktop`)
   // The executable must never end in `.desktop`: libappimage resolves the
   // AppImage's desktop entry by globbing `*.desktop`, and an ELF matching
