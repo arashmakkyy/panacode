@@ -7,7 +7,12 @@ import { ProductIdentity } from "@opencode/util/product-identity"
 import { cliServiceRegistrationFile } from "../src/main/service/cli-service-file"
 import { desktopServiceArguments } from "../src/main/service/panacode-service"
 
-const resources = path.join(import.meta.dirname, "../resources")
+// Pass the packaged Electron executable to exercise staging, launch and adoption through the desktop entry point.
+const desktop = process.argv[2] && path.resolve(process.argv[2])
+
+const resources = desktop
+  ? path.join(path.dirname(desktop), "resources")
+  : path.join(import.meta.dirname, "../resources")
 
 const windows = process.platform === "win32"
 
@@ -46,7 +51,9 @@ try {
     await writeFile(path.join(root, file), "OpenCode coexistence fixture")
   }
 
-  child = Bun.spawn([binary, ...desktopServiceArguments(false, windows)], {
+  const command = desktop ? [desktop, "--disable-gpu"] : [binary, ...desktopServiceArguments(false, windows)]
+
+  child = Bun.spawn(command, {
     cwd: root,
     env: {
       ...process.env,
@@ -57,6 +64,7 @@ try {
       XDG_STATE_HOME: stateHome,
       XDG_CACHE_HOME: path.join(root, "cache"),
       PANACODE_TEST_HOME: root,
+      PANACODE_DESKTOP_TEST_ROOT: root,
       PANACODE_DISABLE_MODELS_FETCH: "1",
       PANACODE_DISABLE_FILEWATCHER: "1",
       OPENCODE_DB: path.join(root, fixtures[2]),
@@ -80,6 +88,8 @@ try {
   const port = Number(new URL(endpoint.url).port)
   assert.ok(port >= 6000 && port < 9000, `Unexpected preview port ${port}`)
 
+  if (desktop) await verifyDesktopConnection(root, child)
+
   for (const listener of listeners) assert.equal(await (await fetch(listener.url)).text(), String(listener.port))
 
   for (const file of fixtures)
@@ -94,6 +104,29 @@ try {
     await child.exited
   }
 
+  if (desktop && (await Bun.file(registration).exists())) await Service.stop({ file: registration })
+
   for (const listener of listeners) await listener.stop(true)
   await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+}
+
+async function verifyDesktopConnection(root: string, child: ReturnType<typeof Bun.spawn>) {
+  const logs = path.join(root, "desktop", "logs")
+  const deadline = Date.now() + 60_000
+
+  while (Date.now() < deadline) {
+    assert.equal(child.exitCode, null, "Desktop exited before connecting to its service")
+
+    for await (const file of new Bun.Glob("**/*.log").scan({ cwd: logs, absolute: true })) {
+      if ((await Bun.file(file).text()).includes("v2 CLI background service ready")) {
+        console.log("Packaged Electron desktop connected to its own authenticated service.")
+
+        return
+      }
+    }
+
+    await Bun.sleep(500)
+  }
+
+  throw new Error("The service answered but desktop did not confirm its connection")
 }

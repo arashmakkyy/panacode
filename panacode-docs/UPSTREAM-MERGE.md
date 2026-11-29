@@ -23,7 +23,7 @@ Users run Panacode and OpenCode on the same account and in the same repository. 
 1. Place new product policy in a fork-owned module. Reuse `packages/util/src/product-identity.ts` for cross-package identity and `packages/panacode-ui` for presentation. Keep inherited entry points as small adapters. Keep internally scoped imports and license notices intact.
 2. When an upstream change touches startup, storage, discovery, packaging or an installer, inspect its new defaults on all supported platforms. Include any adapter change and the regression test for its user-visible contract in the same merge.
 3. Run `bun run check` at the repository root, the CLI service and isolation tests in `packages/cli`, the product environment tests in `packages/util`, and the desktop tests in `packages/desktop`.
-4. Build the named preview sidecar and desktop from the same checkout. Run `bun ./script/panacode-coexist-smoke.ts` in `packages/desktop`. The Windows preview workflow runs this against the actual bundled executable before packaging. It occupies both stable ports, checks authenticated discovery and verifies foreign files and listeners survive.
+4. Build the named preview sidecar and desktop from the same checkout. Run `bun ./script/panacode-coexist-smoke.ts` in `packages/desktop`. The Windows preview workflow runs this against the bundled service before packaging, then launches the packaged Electron executable and checks its connection log. It occupies both stable ports, checks authenticated discovery and verifies foreign files and listeners survive.
 5. For packaging and OS integration changes, also install both desktop apps on the affected OS and exercise launch, diagnostic export, update and uninstall before promoting the preview.
 
 
