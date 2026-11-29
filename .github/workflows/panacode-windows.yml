@@ -107,10 +107,10 @@ jobs:
         env:
           OPENCODE_TARGET: windows-x64
 
-      - name: Verify the preview bundles its own service
+      - name: Start the bundled preview alongside occupied Panacode and OpenCode ports
         if: env.OPENCODE_CHANNEL == 'dev'
         working-directory: packages/desktop
-        run: grep -Eq '^0\.0\.0-arc-redesign-[0-9]+(\.[0-9]+)?$' resources/opencode-cli.version
+        run: bun ./script/panacode-coexist-smoke.ts
 
       - name: Pack NSIS installer
         working-directory: packages/desktop

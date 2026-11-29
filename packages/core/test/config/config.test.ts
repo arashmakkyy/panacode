@@ -1207,7 +1207,7 @@ describe("Config", () => {
             `${path.join(project, "panacode.json")}:$:invalid`,
             `${malformed}:$:invalid`,
             "https://invalid.example.com:$:invalid",
-            "OPENCODE_CONFIG_CONTENT:$:invalid",
+            "PANACODE_CONFIG_CONTENT:$:invalid",
           ].toSorted(),
         )
         expect(JSON.stringify(output)).not.toContain("secret")

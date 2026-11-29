@@ -1,3 +1,4 @@
+import { ProductIdentity } from "@opencode/util/product-identity"
 import { createBrowserDraftStore } from "@/runtime/persistence/drafts"
 import type { Platform } from "./platform"
 
@@ -53,7 +54,7 @@ function getCurrentServerUrl() {
 
     const host = import.meta.env.VITE_OPENCODE_SERVER_HOST ?? (loopback ? location.hostname : "localhost")
 
-    return `http://${host}:${import.meta.env.VITE_OPENCODE_SERVER_PORT ?? "4096"}`
+    return `http://${host}:${import.meta.env.VITE_PANACODE_SERVER_PORT ?? ProductIdentity.foregroundPort}`
   }
 
   return location.origin

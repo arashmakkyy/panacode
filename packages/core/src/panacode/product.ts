@@ -6,7 +6,7 @@ import { ProductIdentity } from "@opencode/util/product-identity"
  *
  * Path / env / CLI isolation lives in `@opencode/util/product-identity` so
  * Global can use it without a Core dependency. Prefer `PANACODE_*` env vars;
- * importing `@opencode/util/product-env` copies them onto `OPENCODE_*`.
+ * `@opencode/util/product-env` bridges shared feature flags and isolates private settings.
  *
  * See `/PANACODE.md` for sync and rollback notes.
  */

@@ -16,7 +16,7 @@ export const FADE_TIMEOUT_MS = 350
 
 export type StartupTimer = "sidecar" | "hydration" | "fade"
 
-/** Only the first-launch onboarding preview (`OPENCODE_TEST_ONBOARDING` on `/`) waits for the wordmark to draw. */
+/** Only the first-launch onboarding preview (`PANACODE_TEST_ONBOARDING` on `/`) waits for the wordmark to draw. */
 export type DrawingPhase = "not-needed" | "pending" | "running" | "done"
 
 /**

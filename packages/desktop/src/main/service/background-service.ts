@@ -1,3 +1,4 @@
+import { desktopServiceArguments } from "./panacode-service"
 import { app } from "electron"
 import type { Endpoint } from "@opencode/client/service"
 import { Context, Effect, FileSystem, Layer, Option, Path, Schema } from "effect"
@@ -59,27 +60,14 @@ const probe = Effect.fn("BackgroundService.probe")(function* () {
 const ensure = Effect.fn("BackgroundService.ensure")(function* (mode: BackgroundServiceMachine.ConnectMode) {
   const runFork = Effect.runForkWith(yield* Effect.context<FileSystem.FileSystem | Path.Path>())
   const setup = yield* prepare(mode)
-  // Windows antivirus + Hyper-V excluded ports often make the first boot exceed the client's 2s
-  // health probe; the ensure loop then kills a still-starting server. Use a safer port, longer
-  // probes, and skip the models.dev fetch so packaged Windows reaches /api/info ready in time.
+  // Windows antivirus can delay the first health response while the bundled executable starts.
   const windowsPackaged = app.isPackaged && process.platform === "win32"
-  // Panacode: 0x70AC (28844) matches the CLI's Windows `defaultPort` (ServiceConfig.PANACODE_SERVICE_PORT). Upstream
-  // OpenCode uses 0x70DE (28894); sharing it made Panacode fail to start while OpenCode was open.
-  const servicePort = setup.isolated ? 0x0c0c : windowsPackaged ? 0x70ac : undefined
 
   const run = (version = setup.version) => {
     const options = {
       file: setup.file,
       version,
-      // A fixed port makes a second contender fail to bind and back off; port 0 never collides, so two
-      // services could boot against the same database.
-      command: [
-        ...setup.cli.command,
-        "serve",
-        "--service",
-        ...(setup.isolated || windowsPackaged ? ["--hostname", "127.0.0.1"] : []),
-        ...(servicePort !== undefined ? ["--port", String(servicePort)] : []),
-      ],
+      command: [...setup.cli.command, ...desktopServiceArguments(setup.isolated, windowsPackaged)],
       env: windowsPackaged
         ? {
             OPENCODE_DISABLE_MODELS_FETCH: "1",
@@ -91,6 +79,7 @@ const ensure = Effect.fn("BackgroundService.ensure")(function* (mode: Background
       onStart: (reason: "missing" | "version-mismatch", previousVersion?: string) =>
         runFork(Effect.logInfo("v2 CLI background service starting", { reason, previousVersion })),
     }
+
     return setup.client.Service.ensure(
       windowsPackaged
         ? withEnsureTiming(options, {
@@ -138,7 +127,7 @@ const prepare = Effect.fn("BackgroundService.prepare")(function* (mode: Backgrou
   const client = yield* Effect.promise(() => import("@opencode/client/service"))
 
   const file =
-    process.env.OPENCODE_DESKTOP_SERVER_CHANNEL === "local"
+    !app.isPackaged && process.env.OPENCODE_DESKTOP_SERVER_CHANNEL === "local"
       ? path.join(
           process.env.XDG_STATE_HOME ?? path.join(app.getPath("home"), ".local", "state"),
           "panacode",

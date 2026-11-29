@@ -429,7 +429,7 @@ export const dict = {
 
   "dialog.server.add.title": "Add server",
   "dialog.server.add.url": "Server address",
-  "dialog.server.add.placeholder": "http://localhost:4096",
+  "dialog.server.add.placeholder": "http://localhost:4186",
   "dialog.server.add.error": "Could not connect to server",
   "dialog.server.add.checking": "Checking…",
   "dialog.server.add.button": "Add server",
@@ -442,7 +442,7 @@ export const dict = {
   "server.connect.description": "Enter your server address and password to get started.",
   "server.connect.description.pairing": "Paste the pairing link from the server, or scan its QR code.",
   "server.connect.link": "Pairing link",
-  "server.connect.link.placeholder": "http://192.168.1.2:4096/auth/connect/…",
+  "server.connect.link.placeholder": "http://192.168.1.2:4186/auth/connect/…",
   "server.connect.link.invalid":
     "Paste the full pairing link from panacode pair, or from Settings → Pairing on the server's computer.",
   "server.connect.password.prompt": "No pairing link?",
@@ -1041,8 +1041,8 @@ export const dict = {
   "project.settings.icon.description": "Recommended: 128×128px. Click or drag to upload an image.",
   "project.settings.color.description": "Used for the project icon when no custom image is set",
   "project.settings.worktree.startup.description": "Runs once after creating a new worktree",
-  "project.settings.worktree.startup.hint.base": "Use $OPENCODE_WORKTREE_BASE for the base worktree.",
-  "project.settings.worktree.startup.hint.new": "Use $OPENCODE_WORKTREE_PATH for the new worktree.",
+  "project.settings.worktree.startup.hint.base": "Use $PANACODE_WORKTREE_BASE for the base worktree.",
+  "project.settings.worktree.startup.hint.new": "Use $PANACODE_WORKTREE_PATH for the new worktree.",
   "project.settings.folderMissing.title": "Project folder not found",
   "project.settings.folderMissing.description": "Restore the folder or close this project.",
   "project.settings.extensions.description": "View extensions available to this project",

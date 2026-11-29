@@ -6,6 +6,27 @@ Read this **before** editing UI surfaces or running an upstream merge.
 
 ---
 
+## Required product isolation
+
+Users run Panacode and OpenCode on the same account and in the same repository. A fresh install, upgrade, debug export and uninstall must leave the other application's files, credentials, listeners, launchers and shell setup intact.
+
+| Surface | Panacode contract |
+| --- | --- |
+| Desktop and CLI | Ship the locally built `panacode-cli[.exe]` and `panacode-cli.version`. The user command is `panacode`. Electron profile and lock use `ai.panacode.desktop` with a channel suffix for previews. Register only Panacode launchers and the `panacode://` scheme. |
+| Storage | Use `panacode` below XDG data, state, config and cache. Project config, plans and install binaries belong under `.panacode` or the Panacode config filenames. Migrations can read earlier Panacode records within this namespace. Exports select Panacode logs. Git cleanup only sweeps `index.panacode-*`; its pack lock and project marker are Panacode-owned. Uninstall preserves unrelated shell entries. |
+| Configuration and secrets | Accept private database, config, home and password overrides from `PANACODE_*`. Preserve foreign path variables for child processes without using them as Panacode settings. Never discover user credentials, plugins or sessions from OpenCode's global or project directories. |
+| Networking | Stable service defaults are **28844** on Windows and **49324** on macOS/Linux. OpenCode uses 28894 and 49374 respectively. Named Panacode previews select a deterministic port from 6000–8999 and a channel-specific registration. Desktop delegates to the bundled CLI. A configured port belongs to its caller. On conflict, leave the listener untouched. Foreground HTTP starts at 4186. Source desktop debugging uses an ephemeral port. |
+| Distribution | Install, package, update and uninstall only fork-owned binaries. Preview builds come from the branch workflow. Until a Panacode update feed ships, upgrades use the fork's manual releases. |
+
+## Required architecture and merge gate
+
+1. Place new product policy in a fork-owned module. Reuse `packages/util/src/product-identity.ts` for cross-package identity and `packages/panacode-ui` for presentation. Keep inherited entry points as small adapters. Keep internally scoped imports and license notices intact.
+2. When an upstream change touches startup, storage, discovery, packaging or an installer, inspect its new defaults on all supported platforms. Include any adapter change and the regression test for its user-visible contract in the same merge.
+3. Run `bun run check` at the repository root, the CLI service and isolation tests in `packages/cli`, the product environment tests in `packages/util`, and the desktop tests in `packages/desktop`.
+4. Build the named preview sidecar and desktop from the same checkout. Run `bun ./script/panacode-coexist-smoke.ts` in `packages/desktop`. The Windows preview workflow runs this against the actual bundled executable before packaging. It occupies both stable ports, checks authenticated discovery and verifies foreign files and listeners survive.
+5. For packaging and OS integration changes, also install both desktop apps on the affected OS and exercise launch, diagnostic export, update and uninstall before promoting the preview.
+
+
 ## A. Repository identity
 
 | Item | Value |

@@ -17,11 +17,14 @@ export function startSidecarProbe() {
   const version = CHANNEL === "beta" ? undefined : bundledVersion()
 
   if (version === "") return
+
   const file = cliServiceRegistrationFile({
     join: path.join,
     home: app.getPath("home"),
     cliVersion: version ?? "",
+    stateHome: process.env.XDG_STATE_HOME,
   })
+
   probe = import("@opencode/client/service")
     .then(({ Service }) => Service.discover({ version, file }))
     .catch(() => undefined)
@@ -36,11 +39,9 @@ export function takeSidecarProbe() {
 }
 
 function bundledVersion() {
-  for (const name of ["panacode-cli.version", "opencode-cli.version"]) {
-    try {
-      const value = readFileSync(path.join(process.resourcesPath, name), "utf8").trim()
-      if (value) return value
-    } catch {}
+  try {
+    return readFileSync(path.join(process.resourcesPath, "panacode-cli.version"), "utf8").trim()
+  } catch {
+    return ""
   }
-  return ""
 }

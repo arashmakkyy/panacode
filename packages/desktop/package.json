@@ -35,6 +35,7 @@
     "@opencode/gui-plugins": "workspace:*",
     "@opencode/plugin": "workspace:*",
     "@opencode/client": "workspace:*",
+    "@opencode/util": "workspace:*",
     "@opencode/schema": "workspace:*",
     "@opencode/ui": "workspace:*",
     "@panacode/ui": "workspace:*",

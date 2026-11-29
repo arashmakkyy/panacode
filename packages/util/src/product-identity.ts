@@ -10,6 +10,11 @@ export const ProductIdentity = {
   slug: "panacode",
   /** Primary CLI / binary command name. */
   cli: "panacode",
+  sidecar: "panacode-cli",
+  releases: "https://github.com/arashmakkyy/panacode/releases",
+  foregroundPort: 4186,
+  servicePort: 0xc0ac,
+  isolatedDevPort: 0x70ae,
   /** Env var prefix; prefer these over the upstream OpenCode equivalents. */
   envPrefix: "PANACODE",
   /** Upstream OpenCode slug kept for docs and env fallback. */

@@ -50,8 +50,8 @@ test("managed service ports on Windows stay below the ranges Windows and WSL res
     windows: ServiceConfig.defaultPort(`preview-${index}`, "win32"),
     linux: ServiceConfig.defaultPort(`preview-${index}`, "linux"),
   }))
-  expect(ports.some((port) => port.linux >= 0x8000)).toBe(true)
-  expect(ports.every((port) => port.windows >= 10_000 && port.windows < 0x8000)).toBe(true)
+  expect(ports.every((port) => port.linux >= 6_000 && port.linux < 9_000)).toBe(true)
+  expect(ports.every((port) => port.windows >= 6_000 && port.windows < 9_000)).toBe(true)
   expect(ports.filter((port) => port.linux < 0x8000 && port.windows !== port.linux)).toEqual([])
 })
 
@@ -59,7 +59,7 @@ test("Panacode's managed service port never matches upstream OpenCode's", () => 
   // OpenCode listens on 0xC0DE (49374) and 0x70DE (28894) on Windows; sharing either made Panacode fail to start
   // while OpenCode was open.
   for (const platform of ["linux", "darwin", "win32"] as const)
-    for (const channel of ["latest", "prod", "dev", "beta", "next", "local"]) {
+    for (const channel of ["latest", "prod", "dev", "beta", "next", "local", "arc-redesign"]) {
       const port = ServiceConfig.defaultPort(channel, platform)
       expect([0xc0de, 0xc0df, 0x70de, 0x70df, 0x0c0c]).not.toContain(port)
     }
@@ -804,7 +804,7 @@ test("a failed service stays registered and owns the selected port until stopped
   await fs.mkdir(database)
   await fs.mkdir(path.join(root, "config", "panacode"), { recursive: true })
   await fs.writeFile(path.join(root, "config", "panacode", "service-local.json"), JSON.stringify({ port }))
-  const env = { ...serviceEnv(root), OPENCODE_DB: database }
+  const env = { ...serviceEnv(root), PANACODE_DB: database }
   const command = [process.execPath, path.join(import.meta.dir, "../src/index.ts"), "serve", "--service"]
   const registration = path.join(root, "state", "panacode", "service-local.json")
   const owner = Bun.spawn(command, { env, stderr: "pipe", stdout: "ignore" })
@@ -896,9 +896,9 @@ function serviceEnv(root: string) {
     ...process.env,
     BUN_RUNTIME_TRANSPILER_CACHE_PATH: transpilerCache,
     HOME: root,
-    OPENCODE_CONFIG_DIR: undefined,
-    OPENCODE_DB: path.join(root, "opencode.db"),
-    OPENCODE_TEST_HOME: root,
+    PANACODE_CONFIG_DIR: undefined,
+    PANACODE_DB: path.join(root, "opencode.db"),
+    PANACODE_TEST_HOME: root,
     XDG_CACHE_HOME: path.join(root, "cache"),
     XDG_CONFIG_HOME: path.join(root, "config"),
     XDG_DATA_HOME: path.join(root, "data"),
@@ -914,7 +914,7 @@ async function startManagedService(prefix: string, failBoot = false) {
   if (failBoot) await fs.mkdir(path.join(root, "database"))
   await fs.writeFile(path.join(root, "config", "panacode", "service-local.json"), JSON.stringify({ port }))
   const owner = Bun.spawn([process.execPath, path.join(import.meta.dir, "../src/index.ts"), "serve", "--service"], {
-    env: failBoot ? { ...serviceEnv(root), OPENCODE_DB: path.join(root, "database") } : serviceEnv(root),
+    env: failBoot ? { ...serviceEnv(root), PANACODE_DB: path.join(root, "database") } : serviceEnv(root),
     stderr: "pipe",
     stdout: "ignore",
   })

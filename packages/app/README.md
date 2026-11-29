@@ -17,7 +17,7 @@ In the project directory, you can run:
 ### `npm run dev` or `npm start`
 
 Runs the app in the development mode.<br>
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+Open [http://localhost:4187](http://localhost:4187) to view it in the browser.
 
 The page will reload if you make edits.<br>
 
@@ -65,8 +65,8 @@ Compiled CLI startup and service lifecycle coverage runs separately in CI via `p
 Environment options:
 
 - `PLAYWRIGHT_BUILD=1` (build and serve `dist` locally; always enabled when `CI` is set)
-- `PLAYWRIGHT_SERVER_HOST` / `PLAYWRIGHT_SERVER_PORT` (dev fixture API address, default: `127.0.0.1:4096`; built runs use the app's origin, matching production)
-- `PLAYWRIGHT_PORT` (managed dev or static server port, default: `3000`)
+- `PLAYWRIGHT_SERVER_HOST` / `PLAYWRIGHT_SERVER_PORT` (dev fixture API address, default: `127.0.0.1:4186`; built runs use the app's origin, matching production)
+- `PLAYWRIGHT_PORT` (managed dev or static server port, default: `4187`)
 - `PLAYWRIGHT_BASE_URL` (use an externally managed app instead of starting a server; otherwise defaults to `http://127.0.0.1:<PLAYWRIGHT_PORT>`)
 
 ## Server mode
@@ -78,8 +78,8 @@ Environment options:
 | `none`             | No initial server.                                                                   |
 | `origin` (default) | The current page's origin. CLI builds explicitly use this mode for `opencode serve`. |
 
-In Vite development mode, `origin` uses `VITE_OPENCODE_SERVER_HOST` / `VITE_OPENCODE_SERVER_PORT`
-(default: `http://localhost:4096`) instead of the frontend origin. Both modes restore user-added servers
+In Vite development mode, `origin` uses `VITE_OPENCODE_SERVER_HOST` / `VITE_PANACODE_SERVER_PORT`
+(default: `http://localhost:4186`) instead of the frontend origin. Both modes restore user-added servers
 from storage. Desktop provides the local server it discovers or starts through native initialization.
 
 With no configured servers, or when the only server rejects the saved credentials, the app shows a full-screen

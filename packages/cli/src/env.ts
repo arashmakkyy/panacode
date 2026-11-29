@@ -5,10 +5,9 @@ import "./product-env-bootstrap"
 // these instead of touching process.env so the full surface stays visible,
 // typed, and redacted where secret.
 
-// Prefer PANACODE_* (synced onto OPENCODE_* at bootstrap). Legacy
-// OPENCODE_SERVER_PASSWORD is still honored.
-export const password = Config.Redacted("OPENCODE_PASSWORD").pipe(
-  Config.orElse(() => Config.Redacted("OPENCODE_SERVER_PASSWORD")),
+// Product credentials are projected to the service by their Panacode names.
+export const password = Config.Redacted("PANACODE_PASSWORD").pipe(
+  Config.orElse(() => Config.Redacted("PANACODE_SERVER_PASSWORD")),
   Config.withDefault(undefined),
 )
 

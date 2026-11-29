@@ -1,3 +1,4 @@
+import { manualUpdates } from "../panacode/manual-updates"
 import { Global } from "@opencode/util/global"
 import { ProductIdentity } from "@opencode/util/product-identity"
 import { AppProcess } from "@opencode/util/process"
@@ -60,7 +61,7 @@ const installNames: Record<Method, string> = {
   winget: "WinGet",
 }
 
-const wingetPackage = "Anomaly.Panacode"
+const wingetPackage = "Panacode.Panacode"
 const wingetArgs = [
   "--id",
   wingetPackage,
@@ -156,16 +157,15 @@ const make = Effect.gen(function* () {
       .readFileString(path.join(directory, "package.json"))
       .pipe(Effect.flatMap((text) => Effect.try(() => JSON.parse(text))))
     // Source invocations run inside Bun or Node, which may themselves be npm packages.
-    if (!/^@opencode(?:-ai)?\/cli(?:-node)?$/.test(manifest.name)) return
+    if (!/^@panacode\/cli(?:-node)?$/.test(manifest.name)) return
     if (Object.values(manifest.bin ?? {}).some((bin) => path.resolve(directory, bin) === executable))
       return manifest.name
   }).pipe(Effect.orElseSucceed(() => undefined))
-  // "opencode" is Homebrew Core's formula; the others are published to anomalyco/tap.
-  const installedFormula = ["opencode", "opencode-beta", "opencode-v2"].find((name) =>
+  const installedFormula = ["panacode", "panacode-beta"].find((name) =>
     executable.includes(`${path.sep}Cellar${path.sep}${name}${path.sep}`),
   )
   // WinGet extracts portable packages into a directory named after the package identifier.
-  const installedWinget = /[\\/]winget[\\/]packages[\\/]anomaly\.opencode_/i.test(executable)
+  const installedWinget = /[\\/]winget[\\/]packages[\\/]panacode\.panacode_/i.test(executable)
   // Volta packages (tools/image/packages) and mise's npm backend (installs/npm-<name>) keep their own record of the
   // installed version, so updating the copy in place would leave it stale. npm globals under a Volta or mise Node
   // (tools/image/node, installs/node) are ordinary npm installs.
@@ -286,7 +286,7 @@ const make = Effect.gen(function* () {
   })
 
   const removalCommand = (method: Method) => {
-    if (method === "winget") return ["winget", "uninstall", ...wingetArgs]
+    if (method === "winget") return installedWinget ? ["winget", "uninstall", ...wingetArgs] : undefined
     if (method === "curl" || method === "brew" || !installedPackage) return undefined
     const commands = {
       npm: [npm, "uninstall", "--global", ...npmPrefixArgs, installedPackage],
@@ -708,7 +708,7 @@ const make = Effect.gen(function* () {
   return Service.of({ run, check, apply, method, managed, latest, upgrade, removal })
 })
 
-export const layer = Layer.effect(Service, make)
+export const layer = Layer.effect(Service, Effect.map(make, (updater) => manualUpdates(updater, UpgradeError)))
 
 export * as Updater from "./updater"
 export { action, type Action, type Policy } from "./updater-action"

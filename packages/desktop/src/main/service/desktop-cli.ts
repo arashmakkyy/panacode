@@ -1,3 +1,5 @@
+import { ProductIdentity } from "@opencode/util/product-identity"
+
 export * as DesktopCli from "./desktop-cli"
 
 import { execFile, spawn } from "node:child_process"
@@ -48,7 +50,7 @@ export const layer = Layer.effect(
       const home = app.getPath("home")
       yield* runInstaller(cli.binary, home)
 
-      return path.join(home, ".opencode", "bin", "opencode")
+      return path.join(home, ProductIdentity.installDir, "bin", ProductIdentity.cli)
     })
 
     return Service.of({ resolve, install })
@@ -106,7 +108,7 @@ const bundledVersion = Effect.fn("DesktopCli.bundledVersion")(function* (bundled
   // async read waits behind everything else the main thread is doing at that moment.
   const shipped = yield* Effect.sync(() => {
     try {
-      return readFileSync(path.join(path.dirname(bundled), "opencode-cli.version"), "utf8").trim()
+      return readFileSync(path.join(path.dirname(bundled), "panacode-cli.version"), "utf8").trim()
     } catch {
       return ""
     }
@@ -214,7 +216,7 @@ const runInstaller = Effect.fn("DesktopCli.installForUser")(function* (binary: s
     child.stdin.on("error", () => {})
     child.stdin.end(installer)
 
-    // A timeout or the app quitting leaves no installer writing into ~/.opencode behind.
+    // A timeout or the app quitting leaves no installer writing into ~/.panacode behind.
     return Effect.sync(() => {
       if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL")
     })
@@ -227,9 +229,9 @@ const runInstaller = Effect.fn("DesktopCli.installForUser")(function* (binary: s
 })
 
 function executableName() {
-  return process.platform === "win32" ? "opencode-cli.exe" : "opencode-cli"
+  return process.platform === "win32" ? `${ProductIdentity.sidecar}.exe` : ProductIdentity.sidecar
 }
 
 function developmentExecutableName() {
-  return process.platform === "win32" ? "opencode-cli-dev.exe" : "opencode-cli-dev"
+  return process.platform === "win32" ? "panacode-cli-dev.exe" : "panacode-cli-dev"
 }

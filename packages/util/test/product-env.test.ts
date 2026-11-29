@@ -14,16 +14,31 @@ describe("product-env", () => {
     restore(previous)
   })
 
-  test("syncProductEnv copies PANACODE_* onto OPENCODE_*", () => {
+  test("syncProductEnv projects shared implementation flags", () => {
     const previous = {
-      PANACODE_CONFIG_DIR: process.env.PANACODE_CONFIG_DIR,
-      OPENCODE_CONFIG_DIR: process.env.OPENCODE_CONFIG_DIR,
+      PANACODE_FLAGS: process.env.PANACODE_FLAGS,
+      OPENCODE_FLAGS: process.env.OPENCODE_FLAGS,
     }
-    delete process.env.OPENCODE_CONFIG_DIR
-    const env: NodeJS.ProcessEnv = { PANACODE_CONFIG_DIR: "/tmp/panacode-config" }
+    delete process.env.OPENCODE_FLAGS
+    const env: NodeJS.ProcessEnv = { PANACODE_FLAGS: "/tmp/panacode-config" }
     syncProductEnv(env)
-    expect(env.OPENCODE_CONFIG_DIR).toBe("/tmp/panacode-config")
+    expect(env.OPENCODE_FLAGS).toBe("/tmp/panacode-config")
     restore(previous)
+  })
+
+  test("foreign data and credentials are ignored unless Panacode supplies its own override", () => {
+    const env = {
+      OPENCODE_CONFIG: "foreign.json",
+      OPENCODE_DB: "foreign.db",
+      OPENCODE_SERVER_PASSWORD: "foreign",
+      PANACODE_DB: "own.db",
+    }
+    expect(syncProductEnv(env)).toEqual({
+      OPENCODE_CONFIG: "foreign.json",
+      OPENCODE_DB: "foreign.db",
+      OPENCODE_SERVER_PASSWORD: "foreign",
+      PANACODE_DB: "own.db",
+    })
   })
 
   test("identity isolates from upstream OpenCode", () => {

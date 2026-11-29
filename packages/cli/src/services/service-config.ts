@@ -1,3 +1,4 @@
+import { ProductIdentity } from "@opencode/util/product-identity"
 import { Global } from "@opencode/util/global"
 import { OPENCODE_CHANNEL, OPENCODE_VERSION } from "../version"
 import { Hash } from "@opencode/util/hash"
@@ -63,12 +64,13 @@ export function defaultPort(channel = OPENCODE_CHANNEL, platform = process.platf
 // Panacode: upstream OpenCode's managed service listens on 0xC0DE (49374; 0x70DE = 28894 on Windows). Panacode keeps
 // the same scheme with its own low byte so both apps can run side by side: 0xC0AC (49324) on macOS and Linux, 0x70AC
 // (28844) on Windows. See panacode-docs/decisions.md D-016.
-export const PANACODE_SERVICE_PORT = 0xc0ac
+export const PANACODE_SERVICE_PORT = ProductIdentity.servicePort
 
 function channelPort(channel: string) {
   if (releaseChannel(channel)) return PANACODE_SERVICE_PORT
   if (channel === "local") return PANACODE_SERVICE_PORT + 1
-  return 10_000 + (Number.parseInt(Hash.fast(channel).slice(0, 8), 16) % 50_000)
+  // OpenCode derives preview ports from 10000 upwards. Keep the Panacode preview range disjoint.
+  return 6_000 + (Number.parseInt(Hash.fast(channel).slice(0, 8), 16) % 3_000)
 }
 
 export function legacyFilename(channel = OPENCODE_CHANNEL) {

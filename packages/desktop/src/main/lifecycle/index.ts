@@ -1,3 +1,5 @@
+import { isProductLink } from "./deep-link"
+
 export * as ApplicationLifecycle from "./index"
 
 import { app, BrowserWindow } from "electron"
@@ -103,7 +105,7 @@ const runtime = Layer.effect(
     const deepLinks = yield* DeepLinks.make(focusWindow)
 
     const secondInstance = (_event: Event, argv: string[]) => {
-      const urls = argv.filter((arg) => arg.startsWith("panacode://") || arg.startsWith("opencode://"))
+      const urls = argv.filter(isProductLink)
 
       if (urls.length) {
         runFork(Effect.logInfo("deep link received via second-instance", { urls }))
@@ -114,6 +116,7 @@ const runtime = Layer.effect(
     }
 
     const openUrl = (event: Event, url: string) => {
+      if (!isProductLink(url)) return
       event.preventDefault()
       runFork(Effect.logInfo("deep link received via open-url", { url }))
       deepLinks.receive([url])

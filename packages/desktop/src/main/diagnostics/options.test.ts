@@ -9,7 +9,7 @@ const builds = {
 }
 
 test.each([
-  ["dev", undefined, "9222"],
+  ["dev", undefined, "0"],
   ["dev", "9333", "9333"],
   ["dev", "0", "0"],
   ["beta", undefined, undefined],
