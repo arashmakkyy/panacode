@@ -367,18 +367,19 @@
 
 /* ---------- model picker: Arc composer model menu (compact floating list, sized to its rows) ---------- */
 [data-brand="panacode"] [data-component="dialog-v2"]:has(.model-dialog) [data-slot="dialog-container"] {
-  width: min(calc(100vw - 24px), 380px);
+  width: min(calc(100vw - 24px), 360px);
   overflow: visible;
   height: auto;
-  max-height: min(calc(100vh - 96px), 440px);
+  max-height: min(calc(100dvh - 24px), 360px);
   border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
+  border-radius: 14px;
   background: var(--surface-raised);
-  box-shadow: var(--shadow-floating);
+  box-shadow: var(--shadow-raised, var(--shadow-floating));
 }
 
 /* The fixed model card is a sibling of the list. Only the rows should be clipped to the rounded panel. */
 [data-brand="panacode"] [data-component="dialog-v2"] [data-slot="dialog-container"] [data-slot="dialog-content"].model-dialog {
+  min-height: 0;
   overflow: visible;
   border-radius: inherit;
 }
@@ -386,6 +387,10 @@
 [data-brand="panacode"] .model-dialog [data-slot="dialog-body"] {
   overflow: clip;
   border-radius: inherit;
+}
+
+[data-brand="panacode"] .model-dialog [data-slot="search-list-scroll"] {
+  overscroll-behavior-y: contain;
 }
 
 [data-brand="panacode"] .model-dialog [data-slot="dialog-body"],
@@ -403,10 +408,8 @@
   color: var(--text-muted);
 }
 
-[data-brand="panacode"] .model-dialog [data-slot="search-list-item"],
-[data-brand="panacode"] .model-dialog [role="option"] {
-  min-height: 36px;
-  border-radius: 10px;
+[data-brand="panacode"] .model-dialog [data-slot="search-list-row"] {
+  height: 32px;
 }
 
 /* Anchor the model menu to the composer's model pill (CSS anchor positioning), like the Arc composer popover. */
@@ -433,9 +436,15 @@
     left: anchor(left);
     margin: 0;
     transform-origin: bottom left;
-    position-try-fallbacks: flip-block;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline, --panacode-model-center;
     animation: panacode-pop-in var(--spring-snappy-duration, 260ms) var(--spring-snappy, ease-out) both;
   }
+}
+
+@position-try --panacode-model-center {
+  inset: 12px;
+  height: max-content;
+  margin: auto;
 }
 
 @keyframes panacode-pop-in {

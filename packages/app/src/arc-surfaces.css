@@ -144,10 +144,7 @@
   [data-slot="model-context-chip"] {
     flex: none;
     margin-inline-start: auto;
-    padding: 1px 5px;
-    border-radius: 5px;
     color: var(--text-muted);
-    background: var(--surface-muted);
     font-size: 10px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

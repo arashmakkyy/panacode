@@ -436,3 +436,45 @@ test("PanaAI lists sibling models and keeps their full routing identifiers", asy
   await option.click()
   await expect(model).toHaveAccessibleName("deepseek-v4-pro")
 })
+
+test("desktop model picker scrolls a long catalog inside its panel", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 500 })
+  const models = Object.fromEntries(
+    Array.from({ length: 100 }, (_, index) => {
+      const suffix = String(index + 1).padStart(3, "0")
+      const id = `catalog-${suffix}`
+      return [id, { id, name: `Catalog model ${suffix}`, limit: { context: 200_000 } }]
+    }),
+  )
+  await openDraft(page, {
+    name: "Long PanaAI catalog",
+    provider: {
+      all: [{ id: "panaai", name: "PanaAI", models }],
+      connected: ["panaai"],
+      default: { providerID: "panaai", modelID: "catalog-001" },
+    },
+  })
+  const model = page.locator('form[data-component="composer"] [data-action="composer-model"]:visible')
+  await model.click()
+
+  const dialog = page.getByRole("dialog", { name: "Select model" })
+  const search = dialog.getByRole("combobox", { name: "Search models" })
+  const viewport = dialog.locator('[data-slot="search-list-scroll"]')
+  const last = dialog.getByRole("option", { name: /^Catalog model 100\b/ })
+
+  await expect(search).toBeFocused()
+  await expect(dialog).toBeInViewport({ ratio: 1 })
+  await expect(last).not.toBeInViewport()
+  await viewport.hover()
+  await page.mouse.wheel(0, 10_000)
+  await expect(last).toBeInViewport({ ratio: 1 })
+  await expect(search).toBeInViewport({ ratio: 1 })
+  await expect(search).toBeFocused()
+
+  await search.fill("Catalog model 074")
+  const match = dialog.getByRole("option", { name: /^Catalog model 074\b/ })
+  await expect(match).toBeInViewport({ ratio: 1 })
+  await search.press("Enter")
+  await expect(dialog).toBeHidden()
+  await expect(model).toHaveAccessibleName("Catalog model 074")
+})

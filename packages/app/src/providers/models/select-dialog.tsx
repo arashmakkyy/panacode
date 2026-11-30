@@ -482,7 +482,8 @@ function createModelSelectorController(input: {
     model
       .list()
       .filter((item) => model.visible({ modelID: item.id, providerID: item.provider.id }))
-      .filter((item) => (input.provider() ? item.provider.id === input.provider() : true)),
+      .filter((item) => (input.provider() ? item.provider.id === input.provider() : true))
+      .sort((a, b) => a.name.localeCompare(b.name)),
   )
 
   return {
@@ -491,21 +492,14 @@ function createModelSelectorController(input: {
     models: (search: string) => {
       const query = search.trim()
 
-      const filtered = query
+      return query
         ? allModels().filter((item) => matchesModelSearch(query, [item.name, item.id, item.provider.name]))
         : allModels()
-
-      return [...filtered].sort((a, b) => a.name.localeCompare(b.name))
     },
-    groups: (models: ModelItem[]) => {
-      const byProvider = new Map<string, ModelItem[]>()
-
-      for (const item of models) {
-        byProvider.set(item.provider.id, [...(byProvider.get(item.provider.id) ?? []), item])
-      }
-
-      return Array.from(byProvider, ([category, items]) => ({ category, items })).sort(sortModelGroups)
-    },
+    groups: (models: ModelItem[]) =>
+      Array.from(Map.groupBy(models, (item) => item.provider.id), ([category, items]) => ({ category, items })).sort(
+        sortModelGroups,
+      ),
     current: () => {
       const value = model.current()
 
@@ -585,10 +579,6 @@ function withSections(input: {
     }),
   ]
 }
-
-const clamp = (value: number) => Math.max(0, Math.min(1, value))
-
-const round = (value: number) => Math.round(value * 1000) / 1000
 
 type ModelRow = { id: string; item: ModelItem; group: ModelGroup }
 
@@ -789,51 +779,6 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
     dispatch({ type: "scrolled", target: point && row && id && scroller?.contains(row) ? { id, point } : undefined })
   }
 
-  // As on the home page, every header sticks for the whole list, so the next one slides over the stuck one while the
-  // stuck label fades out over 16px. The topmost stuck header also fades a gradient in as rows scroll beneath it.
-  const fadeHeaders = () => {
-    const viewport = scroller?.querySelector<HTMLElement>('[data-slot="search-list-scroll"]')
-
-    if (!viewport) return
-    const origin = viewport.getBoundingClientRect().top
-    const headers = [...viewport.querySelectorAll<HTMLElement>('[data-slot="search-list-header"]')]
-
-    // Every read before any write, so the scroll lays out once.
-    const tops = headers.map((header) => header.getBoundingClientRect().top - origin)
-    const stuck = tops.findLastIndex((top) => top < 0.5)
-
-    const labelOf = (header: HTMLElement | undefined) =>
-      header?.querySelector<HTMLElement>('[data-slot="model-dialog-header-label"]') ?? undefined
-
-    const labels = headers.map((header, index) => {
-      const label = labelOf(header)
-      const next = tops[index + 1]
-      const nextLabel = labelOf(headers[index + 1])
-
-      if (!label || next === undefined || !nextLabel) return { label, opacity: 1 }
-
-      // Fades out as the next label comes up, gone just as it would touch this one.
-      return { label, opacity: clamp((next + nextLabel.offsetTop - label.offsetTop - label.offsetHeight) / 16) }
-    })
-
-    const header = headers[stuck]
-    const row = header?.nextElementSibling
-    // How far the rows under the stuck header have scrolled beneath it, from where its first row rests.
-    const hidden = header && row ? header.offsetHeight + 4 - (row.getBoundingClientRect().top - origin) : 0
-
-    labels.forEach((item) => item.label?.style.setProperty("opacity", String(round(item.opacity))))
-    headers.forEach((item, index) => item.toggleAttribute("data-stuck", index === stuck))
-    header?.style.setProperty("--model-dialog-header-fade", String(round(clamp(hidden / 16))))
-  }
-
-  // Results that change without a scroll, such as a narrower search, move the headers too.
-  createEffect(
-    on(rows, () => {
-      const frame = requestAnimationFrame(fadeHeaders)
-      onCleanup(() => cancelAnimationFrame(frame))
-    }),
-  )
-
   // The flyout's row left the results, such as when the models change, so it would be left beside nothing.
   createEffect(() => {
     if (flyoutId() && !flyoutItem()) dispatch({ type: "dismissed" })
@@ -1003,15 +948,6 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
           class="contents"
           ref={(element) => {
             scroller = element
-            createEventListener(
-              element,
-              "scroll",
-              () => {
-                follow()
-                fadeHeaders()
-              },
-              { capture: true },
-            )
             // A wheel scroll is the pointer's, so the highlight and flyout follow the row under it.
             createEventListener(element, "wheel", () => dispatch({ type: "wheel" }), { passive: true })
           }}
@@ -1047,7 +983,7 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
             key={(row) => row.id}
             section={(row) => row.group.category}
             header={(row) => (
-              <span data-slot="model-dialog-header-label" class="flex min-w-0 items-center gap-1.5">
+              <span class="flex min-w-0 items-center gap-1.5">
                 <span class="min-w-0 truncate">{row.group.title ?? labels.name(row.item.provider)}</span>
                 <Show when={!row.group.title && labels.workspace(row.item.provider)}>
                   {(workspace) => <Badge class="shrink-0">{workspace()}</Badge>}
@@ -1056,6 +992,7 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
             )}
             empty={language.t("dialog.model.empty")}
             onSelect={(row) => choose(row.item)}
+            onScroll={follow}
             onKeyDown={onKeyDown}
           >
             {(row, attrs) => <Row model={row()} attrs={attrs} />}
