@@ -65,6 +65,10 @@ import { PermissionProvider } from "./context/permission"
 import { DialogModel } from "./component/dialog-model"
 import { useConnected } from "./component/use-connected"
 import { DialogMcp } from "./component/dialog-mcp"
+import { DialogAutomationBudget } from "./feature-plugins/panacode/automation-budget"
+import { DialogPanacodeCatalog } from "./feature-plugins/panacode/catalog"
+import { DialogPanacodeMemory } from "./feature-plugins/panacode/memory"
+import { DialogPanacodeResearch } from "./feature-plugins/panacode/research"
 import { DialogUsage } from "./component/usage"
 import { DialogStatus } from "./component/dialog-status"
 import { DialogConfig } from "./component/dialog-config"
@@ -952,6 +956,54 @@ function App() {
         slash: { name: "agents" },
         run: () => {
           dialog.replace(() => <DialogAgent />)
+        },
+      },
+      {
+        name: "panacode.catalog",
+        title: "Panacode capabilities",
+        category: "Session",
+        enabled: route.data.type === "session",
+        slash: { name: "capabilities" },
+        run: () => {
+          if (route.data.type !== "session") return
+          const sessionID = route.data.sessionID
+          dialog.replace(() => <DialogPanacodeCatalog sessionID={sessionID} />)
+        },
+      },
+      {
+        name: "panacode.automation-budget",
+        title: "Automation budget",
+        category: "Session",
+        enabled: route.data.type === "session",
+        slash: { name: "budget" },
+        run: () => {
+          if (route.data.type !== "session") return
+          const sessionID = route.data.sessionID
+          dialog.replace(() => <DialogAutomationBudget sessionID={sessionID} />)
+        },
+      },
+      {
+        name: "panacode.memory",
+        title: "Project memory",
+        category: "Session",
+        enabled: route.data.type === "session",
+        slash: { name: "memory" },
+        run: () => {
+          if (route.data.type !== "session") return
+          const sessionID = route.data.sessionID
+          dialog.replace(() => <DialogPanacodeMemory sessionID={sessionID} />)
+        },
+      },
+      {
+        name: "panacode.research",
+        title: "Deep research",
+        category: "Session",
+        enabled: route.data.type === "session",
+        slash: { name: "research" },
+        run: () => {
+          if (route.data.type !== "session") return
+          const sessionID = route.data.sessionID
+          dialog.replace(() => <DialogPanacodeResearch sessionID={sessionID} />)
         },
       },
       {

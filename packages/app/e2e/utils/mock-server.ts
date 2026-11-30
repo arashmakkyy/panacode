@@ -139,6 +139,7 @@ export interface MockServerConfig {
   onIntegrationOAuthCancel?: (attemptID: string) => void
   plugins?: Resolvable<unknown[]>
   skills?: Resolvable<unknown[]>
+  panacodeCatalog?: (request: Request) => Promise<Response | undefined>
   // Replaces the `/api/worktree` inventory, which defaults to the directory plus project sandboxes.
   worktrees?: Resolvable<unknown[]>
   // Without them, creating or removing a worktree answers 501 MockUnsupported. `onWorktreeCreate` may hold the request
@@ -389,13 +390,13 @@ export async function mockOpenCodeServer(page: Page, config: MockServerConfig) {
 
     const body = route.request().postDataBuffer()
 
-    const response = await transport.handler(
-      new Request(url, {
-        method: route.request().method(),
-        headers: route.request().headers(),
-        body: body ? Uint8Array.from(body) : undefined,
-      }),
-    )
+    const request = new Request(url, {
+      method: route.request().method(),
+      headers: route.request().headers(),
+      body: body ? Uint8Array.from(body) : undefined,
+    })
+
+    const response = (await config.panacodeCatalog?.(request.clone())) ?? (await transport.handler(request))
 
     const payload = Buffer.from(await response.arrayBuffer())
 

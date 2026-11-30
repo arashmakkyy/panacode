@@ -7,9 +7,96 @@ import {
   paletteSession,
 } from "../utils/command-palette"
 import { REMOTE_SERVER, SERVER } from "../utils/app"
-import { mockRemoteServer, mockWorkspace } from "../utils/workspace"
+import { mockRemoteServer, mockWorkspace, openSession } from "../utils/workspace"
+import { catalogFixture } from "../utils/panacode-catalog"
 
 test.use({ serviceWorkers: "block", permissions: ["clipboard-read", "clipboard-write"] })
+
+test("opens the Panacode catalog, selects a pinned Persian result and updates account setup", async ({ page }) => {
+  const directory = "C:/OpenCode/PanacodeCatalog"
+  const fixture = catalogFixture(directory)
+  await page.emulateMedia({ colorScheme: "light" })
+
+  const workspace = await openSession(page, {
+    name: "Panacode Catalog",
+    directory,
+    panacodeCatalog: fixture.respond,
+    seed: { theme: { id: "panacode", scheme: "light" } },
+  })
+
+  await expect(page.locator("html")).toHaveAttribute("data-color-scheme", "light")
+
+  const open = async () => {
+    await page.keyboard.press("Control+K")
+    const palette = page.getByRole("dialog")
+    const picker = palette.getByRole("combobox")
+    await expect(picker).toBeFocused()
+    await picker.fill("Panacode capabilities")
+    await palette.getByRole("option", { name: /^Panacode capabilities/ }).click()
+    const catalog = page.getByRole("dialog", { name: "Panacode capabilities" })
+    await expect(catalog.getByRole("searchbox", { name: "Search capabilities" })).toBeVisible()
+
+    return catalog
+  }
+
+  const panel = await open()
+  const search = panel.getByRole("searchbox", { name: "Search capabilities" })
+  await search.fill("مرورگر")
+  await expect(search).toHaveCSS("direction", "rtl")
+  await panel.getByRole("button", { name: "Search", exact: true }).click()
+  const target = panel.getByRole("button", { name: /^browser-use/ }).filter({ hasText: fixture.target.path })
+  const peer = panel.getByRole("button", { name: /^browser-use/ }).filter({ hasText: fixture.peer.path })
+  await expect(peer).toBeVisible()
+  await target.click()
+  const details = panel.getByRole("region", { name: "browser-use" })
+  await expect(details.getByText(fixture.target.id, { exact: true })).toBeVisible()
+  await expect(details.getByText(fixture.target.source.commit, { exact: true })).toBeVisible()
+  await details.getByRole("button", { name: "Prepare capability", exact: true }).click()
+  await expect(panel.getByRole("alert")).toContainText("Pinned source unavailable")
+  await panel.getByRole("button", { name: "Retry", exact: true }).click()
+  await details.getByRole("button", { name: "Prepare capability", exact: true }).click()
+  await details.getByRole("button", { name: "Enable capability", exact: true }).click()
+  await panel.getByRole("button", { name: "Automation usage", exact: true }).click()
+  await expect(panel.getByText("42", { exact: true })).toBeVisible()
+  await details.getByRole("button", { name: "Run in this Session", exact: true }).click()
+  await expect(panel).toHaveCount(0)
+  expect(fixture.invocations).toEqual([{ sessionID: workspace.session.id, id: fixture.target.id }])
+  expect(fixture.queries).toContain("مرورگر")
+  expect(fixture.actions).toEqual([
+    { action: "prepare", id: fixture.target.id },
+    { action: "prepare", id: fixture.target.id },
+    { action: "enable", id: fixture.target.id },
+  ])
+
+  await page.keyboard.press("Control+,")
+  const settings = page.getByTestId("settings-screen")
+  await settings.getByRole("tab", { name: "Appearance", exact: true }).click()
+  await settings.getByLabel("Color scheme").getByRole("button", { name: "Dark" }).click()
+  await expect(page.locator("html")).toHaveAttribute("data-color-scheme", "dark")
+  await settings.getByRole("button", { name: "Back to app", exact: true }).click()
+  await expect(workspace.editor).toBeEditable()
+  const reopened = await open()
+  await reopened.getByRole("button", { name: /^datadog/ }).click()
+  const plugin = reopened.getByRole("region", { name: "datadog" })
+  await expect(plugin.getByText("datadog · Sign-in required")).toBeVisible()
+  const site = plugin.getByRole("combobox", { name: "Datadog site" })
+  await site.selectOption("eu")
+  await expect(reopened.getByText("Capability updated", { exact: true })).toBeVisible()
+  await expect(site).toHaveValue("eu")
+  fixture.connect()
+  await workspace.push([
+    {
+      id: "evt_catalog_datadog_connected",
+      created: Date.now(),
+      type: "mcp.status.changed",
+      location: { directory },
+      data: { server: fixture.server },
+    },
+  ])
+  await expect(plugin.getByText("datadog · Connected")).toBeVisible()
+  await reopened.getByRole("button", { name: "Roll back catalog", exact: true }).click()
+  await expect(reopened.getByText("fixture-release-one", { exact: true })).toBeVisible()
+})
 
 test("copies the session ID while file and session searches are still pending", async ({ page }) => {
   const warnings = captureConsoleWarnings(page)

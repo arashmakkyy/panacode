@@ -1,9 +1,10 @@
 import assert from "node:assert/strict"
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { Service } from "@opencode/client/service"
 import { ProductIdentity } from "@opencode/util/product-identity"
+import { removeTemporaryTree } from "../../cli/test/fixture/tmpdir"
 import { cliServiceRegistrationFile } from "../src/main/service/cli-service-file"
 import { desktopServiceArguments } from "../src/main/service/panacode-service"
 
@@ -30,12 +31,24 @@ const registration = cliServiceRegistrationFile({ join: path.join, home: root, s
 
 const reserved = windows ? [28844, 28894] : [49324, 49374]
 
+const occupied =
+  process.env.PANACODE_COEXIST_EXISTING_PORT === undefined
+    ? undefined
+    : Number(process.env.PANACODE_COEXIST_EXISTING_PORT)
+
+if (occupied !== undefined) assert.ok(reserved.includes(occupied), "Use one of the reserved stable ports")
+
 const listeners = []
 
 let child: ReturnType<typeof Bun.spawn> | undefined
 
 try {
   for (const port of reserved) {
+    if (port === occupied) {
+      await verifyListener(port)
+      continue
+    }
+
     listeners.push(Bun.serve({ hostname: "127.0.0.1", port, fetch: () => new Response(String(port)) }))
   }
 
@@ -53,23 +66,40 @@ try {
 
   const command = desktop ? [desktop, "--disable-gpu"] : [binary, ...desktopServiceArguments(false, windows)]
 
+  const env = {
+    ...process.env,
+    HOME: root,
+    USERPROFILE: root,
+    XDG_CONFIG_HOME: path.join(root, "config"),
+    XDG_DATA_HOME: path.join(root, "data"),
+    XDG_STATE_HOME: stateHome,
+    XDG_CACHE_HOME: path.join(root, "cache"),
+    PANACODE_TEST_HOME: root,
+    PANACODE_DESKTOP_TEST_ROOT: root,
+    PANACODE_DISABLE_MODELS_FETCH: "1",
+    PANACODE_DISABLE_FILEWATCHER: "1",
+    OPENCODE_DB: path.join(root, fixtures[2]),
+    OPENCODE_CONFIG: path.join(root, fixtures[1]),
+  }
+
+  const previewPort = process.env.PANACODE_COEXIST_PREVIEW_PORT
+
+  if (previewPort !== undefined) {
+    assert.match(previewPort, /^[6-8]\d{3}$/)
+
+    const setup = Bun.spawnSync([binary, "service", "set", "port", previewPort], {
+      cwd: root,
+      env,
+      stdout: "ignore",
+      stderr: "pipe",
+    })
+
+    assert.equal(setup.exitCode, 0, setup.stderr.toString())
+  }
+
   child = Bun.spawn(command, {
     cwd: root,
-    env: {
-      ...process.env,
-      HOME: root,
-      USERPROFILE: root,
-      XDG_CONFIG_HOME: path.join(root, "config"),
-      XDG_DATA_HOME: path.join(root, "data"),
-      XDG_STATE_HOME: stateHome,
-      XDG_CACHE_HOME: path.join(root, "cache"),
-      PANACODE_TEST_HOME: root,
-      PANACODE_DESKTOP_TEST_ROOT: root,
-      PANACODE_DISABLE_MODELS_FETCH: "1",
-      PANACODE_DISABLE_FILEWATCHER: "1",
-      OPENCODE_DB: path.join(root, fixtures[2]),
-      OPENCODE_CONFIG: path.join(root, fixtures[1]),
-    },
+    env,
     stdout: "ignore",
     stderr: "inherit",
   })
@@ -88,9 +118,13 @@ try {
   const port = Number(new URL(endpoint.url).port)
   assert.ok(port >= 6000 && port < 9000, `Unexpected preview port ${port}`)
 
+  if (previewPort !== undefined) assert.equal(port, Number(previewPort))
+
   if (desktop) await verifyDesktopConnection(root, child)
 
   for (const listener of listeners) assert.equal(await (await fetch(listener.url)).text(), String(listener.port))
+
+  if (occupied !== undefined) await verifyListener(occupied)
 
   for (const file of fixtures)
     assert.equal(await readFile(path.join(root, file), "utf8"), "OpenCode coexistence fixture")
@@ -100,6 +134,13 @@ try {
   console.log(`Panacode ${version} ready on ${port} while ports ${reserved.join(" and ")} remained occupied.`)
 } finally {
   if (child) {
+    if (desktop && windows && child.exitCode === null) {
+      await Bun.spawn(["taskkill.exe", "/PID", String(child.pid), "/T", "/F"], {
+        stdout: "ignore",
+        stderr: "ignore",
+      }).exited
+    }
+
     child.kill()
     await child.exited
   }
@@ -107,7 +148,12 @@ try {
   if (desktop && (await Bun.file(registration).exists())) await Service.stop({ file: registration })
 
   for (const listener of listeners) await listener.stop(true)
-  await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 })
+  await removeTemporaryTree(root)
+}
+
+async function verifyListener(port: number) {
+  const socket = await Bun.connect({ hostname: "127.0.0.1", port, socket: { data() {} } })
+  socket.end()
 }
 
 async function verifyDesktopConnection(root: string, child: ReturnType<typeof Bun.spawn>) {

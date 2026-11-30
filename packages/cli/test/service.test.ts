@@ -693,11 +693,16 @@ test("unresponsive managed port occupancy reports a bounded conflict", async () 
     const exitCode = await Promise.race([contender.exited, Bun.sleep(20_000).then(() => undefined)])
     expect(exitCode).toBe(1)
     const output = (await new Response(contender.stdout).text()) + (await new Response(contender.stderr).text())
-    expect(output).toContain(
-      `Managed service port ${listener.port} on 127.0.0.1 is already in use by ${
-        lsof ? `PID ${process.pid} (` : "another process"
-      }`,
-    )
+    const conflict = `Managed service port ${listener.port} on 127.0.0.1 is already in use by `
+    expect(output).toContain(conflict)
+    const owner = output.slice(output.indexOf(conflict) + conflict.length)
+    if (lsof) expect(owner.startsWith(`PID ${process.pid} (`)).toBe(true)
+    if (!lsof) {
+      const fallback = owner.startsWith("another process.")
+      const windowsOwner =
+        process.platform === "win32" && (owner.startsWith(`PID ${process.pid} (`) || owner.startsWith(`PID ${process.pid}.`))
+      expect(fallback || windowsOwner).toBe(true)
+    }
     if (lsof) expect(await Bun.file(path.join(root, "inherited-state")).text()).toBe(path.join(root, "state"))
     expect(await Bun.file(registration).json()).toEqual(stale)
   } finally {

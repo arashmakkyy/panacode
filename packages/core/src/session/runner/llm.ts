@@ -3,6 +3,10 @@ export * as SessionRunnerLLM from "./llm.js"
 import { Message } from "@opencode/ai/effect"
 import { and, desc, eq, inArray, sql } from "drizzle-orm"
 import { Cause, Effect, Exit, FiberMap, Layer } from "effect"
+import { Flag } from "../../flag.js"
+import { PanacodeAutomationBudget } from "../../panacode/automation-budget.js"
+import { PanacodeCheckpoint } from "../../panacode/checkpoint.js"
+import { PanacodeAutomaticInput } from "../../panacode/automatic-input.js"
 import { Database } from "../../database/database.js"
 import { Bus } from "../../bus.js"
 import { LocationLifecycle } from "../../location-lifecycle.js"
@@ -49,6 +53,8 @@ const layer = Layer.effect(
     const context = yield* SessionContext.Service
     const modelTransport = yield* SessionModelTransport.Service
     const db = (yield* Database.Service).db
+    const flags = yield* Flag.Service
+    const budget = PanacodeAutomationBudget.make(db)
     const compaction = yield* SessionCompaction.Service
     const plugins = yield* Plugin.Service
     const hooks = yield* PluginHooks.Service
@@ -266,6 +272,14 @@ const layer = Layer.effect(
           initial: loaded.initial,
           messages: loaded.messages,
         })
+        const checkpoint = (yield* flags.enabled("panacode_agent_profiles"))
+          ? loaded.messages.findLast((message) => message.type === "compaction" && message.status === "completed")
+          : undefined
+        const boundary = checkpoint ? transcript.messages.findIndex((message) => message.id === checkpoint.id) : -1
+        if (checkpoint && boundary !== -1) {
+          const sources = yield* PanacodeCheckpoint.skillSources(db, sessionID, checkpoint.id)
+          if (sources) transcript.messages.splice(boundary + 1, 0, sources)
+        }
         const prepared = yield* context.request
           .primary({
             session: loaded.session,
@@ -273,6 +287,7 @@ const layer = Layer.effect(
             model: loaded.model,
             tools: loaded.tools,
             system: transcript.system,
+            checkpoint: checkpoint !== undefined,
             messages: stepLimitReached
               ? [...transcript.messages, Message.assistant(MAX_STEPS_PROMPT)]
               : transcript.messages,
@@ -292,12 +307,21 @@ const layer = Layer.effect(
               executeTool: prepared.executeTool,
             })),
           )
+        const automationTask =
+          (yield* flags.enabled("panacode_goal_workflow")) || (yield* flags.enabled("panacode_session_assist"))
+            ? yield* PanacodeAutomaticInput.task(db, sessionID, loaded.messages)
+            : undefined
         const outcome = yield* steps.attempt({
           isLocationClosed: lifecycle.isClosed,
           interruption,
           handoffPrepared: pty.handoffPrepared,
           sessionID,
           assistantMessageID,
+          budget:
+            automationTask || (loaded.session.parentID && (yield* flags.enabled("panacode_automation_budget")))
+              ? budget
+              : undefined,
+          automationTask,
           agent: loaded.agent.id,
           model: loaded.model,
           prepared: {
@@ -466,5 +490,6 @@ export const node = makeLocationNode({
     PersistentPty.node,
     ToolOutput.node,
     Database.node,
+    Flag.node,
   ],
 })

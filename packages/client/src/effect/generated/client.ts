@@ -209,6 +209,32 @@ import type {
   CommandListOutput,
   SkillListInput,
   SkillListOutput,
+  ExperimentalPanacodeAutomationBudgetInput,
+  ExperimentalPanacodeAutomationBudgetOutput,
+  ExperimentalPanacodeSetAutomationBudgetInput,
+  ExperimentalPanacodeSetAutomationBudgetOutput,
+  ExperimentalPanacodeDatadogSetupInput,
+  ExperimentalPanacodeDatadogSetupOutput,
+  ExperimentalPanacodeSetDatadogSiteInput,
+  ExperimentalPanacodeSetDatadogSiteOutput,
+  ExperimentalPanacodeListInput,
+  ExperimentalPanacodeListOutput,
+  ExperimentalPanacodeSearchInput,
+  ExperimentalPanacodeSearchOutput,
+  ExperimentalPanacodeDescribeInput,
+  ExperimentalPanacodeDescribeOutput,
+  ExperimentalPanacodeStatusInput,
+  ExperimentalPanacodeStatusOutput,
+  ExperimentalPanacodeResourceInput,
+  ExperimentalPanacodeResourceOutput,
+  ExperimentalPanacodePrepareInput,
+  ExperimentalPanacodePrepareOutput,
+  ExperimentalPanacodeEnableInput,
+  ExperimentalPanacodeEnableOutput,
+  ExperimentalPanacodeDisableInput,
+  ExperimentalPanacodeDisableOutput,
+  ExperimentalPanacodeRollbackInput,
+  ExperimentalPanacodeRollbackOutput,
   RpcCallInput,
   RpcCallOutput,
   EventSubscribeInput,
@@ -1404,6 +1430,147 @@ const EndpointSkillList = (raw: RawClient["server.skill"]) => (input?: SkillList
 
 const adaptGroupSkill = (raw: RawClient["server.skill"]) => ({ list: EndpointSkillList(raw) })
 
+const EndpointExperimentalPanacodeAutomationBudget =
+  (raw: RawClient["server.panacode"]) => (input: ExperimentalPanacodeAutomationBudgetInput) =>
+    preserveEffect<ExperimentalPanacodeAutomationBudgetOutput>()(
+      raw["panacode.automationBudget"]({ query: { sessionID: input["sessionID"], offset: input["offset"] } }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const EndpointExperimentalPanacodeSetAutomationBudget =
+  (raw: RawClient["server.panacode"]) => (input: ExperimentalPanacodeSetAutomationBudgetInput) =>
+    preserveEffect<ExperimentalPanacodeSetAutomationBudgetOutput>()(
+      raw["panacode.setAutomationBudget"]({ payload: { sessionID: input["sessionID"], limits: input["limits"] } }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const EndpointExperimentalPanacodeDatadogSetup =
+  (raw: RawClient["server.panacode"]) => (input?: ExperimentalPanacodeDatadogSetupInput) =>
+    preserveEffect<ExperimentalPanacodeDatadogSetupOutput>()(
+      raw["panacode.datadogSetup"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalPanacodeSetDatadogSite =
+  (raw: RawClient["server.panacode"]) => (input: ExperimentalPanacodeSetDatadogSiteInput) =>
+    preserveEffect<ExperimentalPanacodeSetDatadogSiteOutput>()(
+      raw["panacode.setDatadogSite"]({ query: { location: input["location"] }, payload: { site: input["site"] } }).pipe(
+        Effect.mapError(mapClientError),
+      ),
+    )
+
+const EndpointExperimentalPanacodeList =
+  (raw: RawClient["server.panacode"]) => (input?: ExperimentalPanacodeListInput) =>
+    preserveEffect<ExperimentalPanacodeListOutput>()(
+      raw["panacode.list"]({
+        query: {
+          location: input?.["location"],
+          kind: input?.["kind"],
+          cursor: input?.["cursor"],
+          limit: input?.["limit"],
+        },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalPanacodeSearch =
+  (raw: RawClient["server.panacode"]) => (input: ExperimentalPanacodeSearchInput) =>
+    preserveEffect<ExperimentalPanacodeSearchOutput>()(
+      raw["panacode.search"]({
+        query: {
+          location: input["location"],
+          kind: input["kind"],
+          cursor: input["cursor"],
+          limit: input["limit"],
+          query: input["query"],
+        },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalPanacodeDescribe =
+  (raw: RawClient["server.panacode"]) => (input: ExperimentalPanacodeDescribeInput) =>
+    preserveEffect<ExperimentalPanacodeDescribeOutput>()(
+      raw["panacode.describe"]({ query: { location: input["location"], id: input["id"] } }).pipe(
+        Effect.mapError(mapClientError),
+      ),
+    )
+
+const EndpointExperimentalPanacodeStatus =
+  (raw: RawClient["server.panacode"]) => (input?: ExperimentalPanacodeStatusInput) =>
+    preserveEffect<ExperimentalPanacodeStatusOutput>()(
+      raw["panacode.status"]({ query: { location: input?.["location"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalPanacodeResource =
+  (raw: RawClient["server.panacode"]) => (input: ExperimentalPanacodeResourceInput) =>
+    preserveEffect<ExperimentalPanacodeResourceOutput>()(
+      raw["panacode.resource"]({
+        query: {
+          location: input["location"],
+          sessionID: input["sessionID"],
+          id: input["id"],
+          commit: input["commit"],
+          operation: input["operation"],
+          path: input["path"],
+          offset: input["offset"],
+          limit: input["limit"],
+        },
+      }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const EndpointExperimentalPanacodePrepare =
+  (raw: RawClient["server.panacode"]) => (input?: ExperimentalPanacodePrepareInput) =>
+    preserveEffect<ExperimentalPanacodePrepareOutput>()(
+      raw["panacode.prepare"]({ query: { location: input?.["location"] }, payload: { id: input?.["id"] } }).pipe(
+        Effect.mapError(mapClientError),
+      ),
+    )
+
+const EndpointExperimentalPanacodeEnable =
+  (raw: RawClient["server.panacode"]) => (input: ExperimentalPanacodeEnableInput) =>
+    preserveEffect<ExperimentalPanacodeEnableOutput>()(
+      raw["panacode.enable"]({ query: { location: input["location"] }, payload: { id: input["id"] } }).pipe(
+        Effect.mapError(mapClientError),
+      ),
+    )
+
+const EndpointExperimentalPanacodeDisable =
+  (raw: RawClient["server.panacode"]) => (input: ExperimentalPanacodeDisableInput) =>
+    preserveEffect<ExperimentalPanacodeDisableOutput>()(
+      raw["panacode.disable"]({ query: { location: input["location"] }, payload: { id: input["id"] } }).pipe(
+        Effect.mapError(mapClientError),
+      ),
+    )
+
+const EndpointExperimentalPanacodeRollback =
+  (raw: RawClient["server.panacode"]) => (input?: ExperimentalPanacodeRollbackInput) =>
+    preserveEffect<ExperimentalPanacodeRollbackOutput>()(
+      raw["panacode.rollback"]({ query: { location: input?.["location"] }, payload: {} }).pipe(
+        Effect.mapError(mapClientError),
+      ),
+    )
+
+const adaptGroupExperimentalPanacode = (raw: RawClient["server.panacode"]) => ({
+  automationBudget: EndpointExperimentalPanacodeAutomationBudget(raw),
+  setAutomationBudget: EndpointExperimentalPanacodeSetAutomationBudget(raw),
+  datadogSetup: EndpointExperimentalPanacodeDatadogSetup(raw),
+  setDatadogSite: EndpointExperimentalPanacodeSetDatadogSite(raw),
+  list: EndpointExperimentalPanacodeList(raw),
+  search: EndpointExperimentalPanacodeSearch(raw),
+  describe: EndpointExperimentalPanacodeDescribe(raw),
+  status: EndpointExperimentalPanacodeStatus(raw),
+  resource: EndpointExperimentalPanacodeResource(raw),
+  prepare: EndpointExperimentalPanacodePrepare(raw),
+  enable: EndpointExperimentalPanacodeEnable(raw),
+  disable: EndpointExperimentalPanacodeDisable(raw),
+  rollback: EndpointExperimentalPanacodeRollback(raw),
+})
+
 const EndpointRpcCall = (raw: RawClient["server.rpc"]) => (input: RpcCallInput) =>
   preserveEffect<RpcCallOutput>()(
     raw["rpc.call"]({
@@ -1976,6 +2143,7 @@ const adaptClient = (raw: RawClient) => {
       integration: adaptGroupExperimentalIntegration(raw["server.integration"]),
       mcp: adaptGroupExperimentalMcp(raw["server.mcp"]),
       file: adaptGroupExperimentalFile(raw["server.fs"]),
+      panacode: adaptGroupExperimentalPanacode(raw["server.panacode"]),
       migration: adaptGroupExperimentalMigration(raw["server.migration"]),
       usage: adaptGroupExperimentalUsage(raw["server.usage"]),
       config: adaptGroupExperimentalConfig(raw["server.config"]),
@@ -2078,6 +2246,35 @@ const adaptClient = (raw: RawClient) => {
       watch: client.experimental.file.watch,
       /** @deprecated Use `client.experimental.file.unwatch`. Removed in the next minor. */
       unwatch: client.experimental.file.unwatch,
+    },
+    /** @deprecated Use `client.experimental.panacode`. Removed in the next minor. */
+    panacode: {
+      /** @deprecated Use `client.experimental.panacode.automationBudget`. Removed in the next minor. */
+      automationBudget: client.experimental.panacode.automationBudget,
+      /** @deprecated Use `client.experimental.panacode.setAutomationBudget`. Removed in the next minor. */
+      setAutomationBudget: client.experimental.panacode.setAutomationBudget,
+      /** @deprecated Use `client.experimental.panacode.datadogSetup`. Removed in the next minor. */
+      datadogSetup: client.experimental.panacode.datadogSetup,
+      /** @deprecated Use `client.experimental.panacode.setDatadogSite`. Removed in the next minor. */
+      setDatadogSite: client.experimental.panacode.setDatadogSite,
+      /** @deprecated Use `client.experimental.panacode.list`. Removed in the next minor. */
+      list: client.experimental.panacode.list,
+      /** @deprecated Use `client.experimental.panacode.search`. Removed in the next minor. */
+      search: client.experimental.panacode.search,
+      /** @deprecated Use `client.experimental.panacode.describe`. Removed in the next minor. */
+      describe: client.experimental.panacode.describe,
+      /** @deprecated Use `client.experimental.panacode.status`. Removed in the next minor. */
+      status: client.experimental.panacode.status,
+      /** @deprecated Use `client.experimental.panacode.resource`. Removed in the next minor. */
+      resource: client.experimental.panacode.resource,
+      /** @deprecated Use `client.experimental.panacode.prepare`. Removed in the next minor. */
+      prepare: client.experimental.panacode.prepare,
+      /** @deprecated Use `client.experimental.panacode.enable`. Removed in the next minor. */
+      enable: client.experimental.panacode.enable,
+      /** @deprecated Use `client.experimental.panacode.disable`. Removed in the next minor. */
+      disable: client.experimental.panacode.disable,
+      /** @deprecated Use `client.experimental.panacode.rollback`. Removed in the next minor. */
+      rollback: client.experimental.panacode.rollback,
     },
     /** @deprecated Use `client.experimental.migration`. Removed in the next minor. */
     migration: {

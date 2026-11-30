@@ -12,6 +12,7 @@ import type { FileSystem } from "./filesystem.js"
 import { SessionMessage } from "./session/message.js"
 import { PromptInput } from "@opencode/schema/prompt-input"
 import { Bus } from "./bus.js"
+import type { PanacodeAutomationBudget } from "./panacode/automation-budget.js"
 import { Instance } from "./instance/service.js"
 import { Plugin } from "./plugin/service.js"
 import { PluginHooks } from "./plugin/hooks.js"
@@ -63,6 +64,7 @@ import { Session } from "./session/session.js"
 import { SessionDiff, TurnRangeError } from "./session/diff.js"
 import { LocationServiceMap } from "./location-service-map.js"
 import { FSUtil } from "@opencode/util/fs-util"
+import { Global } from "@opencode/util/global"
 import type { EventLog } from "@opencode/schema/event-log"
 import type { FileDiff } from "@opencode/schema/file-diff"
 import { Job } from "./job.js"
@@ -216,6 +218,8 @@ export interface Interface {
   readonly generate: (input: {
     sessionID: SessionSchema.ID
     prompt: string
+    automationTask?: PanacodeAutomationBudget.Task
+    isolatedSystem?: string
   }) => Effect.Effect<SessionGenerate.Result, NotFoundError | SessionGenerate.Error>
   readonly command: (input: {
     sessionID: SessionSchema.ID
@@ -281,7 +285,8 @@ const layer = Layer.effect(
     const jobs = yield* Job.Service
     const environments = yield* SessionEnvironment.Service
     const locations = yield* LocationServiceMap.Service
-    const sessions = yield* Session.make()
+    const global = yield* Global.Service
+    const sessions = yield* Session.make(global.data)
     const mediaBlob = (session: SessionSchema.Info) => SessionBlob.enabledFor(instances, session)
     const isDurableSessionEvent = (item: Bus.LogItem): item is SessionEvent.DurableEvent =>
       Object.hasOwn(SessionEvent.Durable.cases, item.type)
@@ -495,7 +500,12 @@ const layer = Layer.effect(
       prompt: (input) => sessions.forSession(input.sessionID).prompt(input),
       generate: Effect.fn("Session.generate")(function* (input) {
         const session = yield* result.get(input.sessionID)
-        return yield* SessionGenerate.generate({ session, prompt: input.prompt }).pipe(
+        return yield* SessionGenerate.generate({
+          session,
+          prompt: input.prompt,
+          automationTask: input.automationTask,
+          isolatedSystem: input.isolatedSystem,
+        }).pipe(
           Effect.provideService(Instance.Service, instances),
           Effect.provideService(Database.Service, database),
           Effect.provideService(LLMClient.Service, llm),
@@ -572,6 +582,7 @@ export const node: LayerNode.Provider<Service, never, typeof Node.tags.values.gl
     SessionProjector.node,
     LocationServiceMap.node,
     FSUtil.node,
+    Global.node,
     App.node,
   ],
 })

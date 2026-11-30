@@ -1,0 +1,1368 @@
+{
+  "core": [
+    {
+      "group": "Agent and subagents",
+      "role": "System",
+      "name": "prompt",
+      "path": "crates/codegen/xai-grok-agent/templates/prompt.md"
+    },
+    {
+      "group": "Agent and subagents",
+      "role": "System",
+      "name": "apply_patch_prompt",
+      "path": "crates/codegen/xai-grok-agent/templates/apply_patch_prompt.md"
+    },
+    {
+      "group": "Agent and subagents",
+      "role": "System",
+      "name": "subagent_prompt",
+      "path": "crates/codegen/xai-grok-agent/templates/subagent_prompt.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Main agent directive",
+      "name": "goal_continuation_directive",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_continuation_directive.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Main agent directive",
+      "name": "goal_continuation_directive_legacy",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_continuation_directive_legacy.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Main agent directive",
+      "name": "goal_plan_block",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_plan_block.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Model prompt",
+      "name": "goal_planner_prompt",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_planner_prompt.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Main agent directive",
+      "name": "goal_rules",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_rules.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Main agent directive",
+      "name": "goal_rules_legacy",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_rules_legacy.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Model prompt",
+      "name": "goal_strategist_prompt",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_strategist_prompt.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Model prompt",
+      "name": "goal_summarizer_prompt",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_summarizer_prompt.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Main agent directive",
+      "name": "goal_task_discipline",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_task_discipline.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Verifier input fragment",
+      "name": "goal_verifier_kind_lens_analysis",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_verifier_kind_lens_analysis.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Verifier input fragment",
+      "name": "goal_verifier_kind_lens_code_change",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_verifier_kind_lens_code_change.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Verifier input fragment",
+      "name": "goal_verifier_kind_lens_research",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_verifier_kind_lens_research.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Model prompt",
+      "name": "goal_verifier_prompt",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_verifier_prompt.md"
+    },
+    {
+      "group": "Goal",
+      "role": "Model prompt",
+      "name": "goal_verifier_resume_prompt",
+      "path": "crates/codegen/xai-grok-shell/src/session/templates/goal_verifier_resume_prompt.md"
+    },
+    {
+      "group": "Compaction",
+      "role": "Summary prompt template",
+      "name": "full_replace_summary_prompt",
+      "path": "crates/common/xai-grok-compaction/src/code_compaction/templates/full_replace_summary_prompt.txt"
+    },
+    {
+      "group": "Compaction",
+      "role": "Developer",
+      "name": "compaction_developer_prompt",
+      "path": "crates/common/xai-grok-compaction/src/templates/compaction_developer_prompt.txt"
+    },
+    {
+      "group": "Compaction",
+      "role": "User",
+      "name": "compaction_user_prompt",
+      "path": "crates/common/xai-grok-compaction/src/templates/compaction_user_prompt.txt"
+    },
+    {
+      "group": "Compaction",
+      "role": "System",
+      "name": "intra_compaction_system",
+      "path": "crates/common/xai-grok-compaction/src/templates/intra_compaction_system.txt"
+    },
+    {
+      "group": "Compaction",
+      "role": "User",
+      "name": "intra_compaction_user",
+      "path": "crates/common/xai-grok-compaction/src/templates/intra_compaction_user.txt"
+    },
+    {
+      "group": "Agent and subagents",
+      "role": "System",
+      "name": "Post-compaction system prompt",
+      "path": "crates/codegen/xai-grok-agent/src/prompt/template.rs",
+      "line": 52
+    },
+    {
+      "group": "Agent and subagents",
+      "role": "System override body",
+      "name": "Orchestrator",
+      "path": "crates/codegen/xai-grok-agent/src/config.rs",
+      "line": 72
+    },
+    {
+      "group": "Agent and subagents",
+      "role": "System template body",
+      "name": "General purpose",
+      "path": "crates/common/xai-tool-types/src/task.rs",
+      "line": 1127
+    },
+    {
+      "group": "Agent and subagents",
+      "role": "System template body",
+      "name": "Explore",
+      "path": "crates/common/xai-tool-types/src/task.rs",
+      "line": 1156
+    },
+    {
+      "group": "Agent and subagents",
+      "role": "System template body",
+      "name": "Plan",
+      "path": "crates/common/xai-tool-types/src/task.rs",
+      "line": 1186
+    },
+    {
+      "group": "Agent and subagents",
+      "role": "Conditional instructions",
+      "name": "Browser verification",
+      "path": "crates/codegen/xai-grok-agent/src/prompt/browser_verification.rs"
+    },
+    {
+      "group": "Goal",
+      "role": "System",
+      "name": "Goal evaluator",
+      "path": "crates/codegen/xai-grok-shell/src/session/goal_evaluator.rs",
+      "line": 7
+    },
+    {
+      "group": "Classifiers",
+      "role": "System",
+      "name": "Auto-mode permission classifier",
+      "path": "crates/codegen/xai-grok-workspace/templates/auto_mode_classifier_system_prompt.md"
+    },
+    {
+      "group": "Classifiers",
+      "role": "System additions",
+      "name": "Permission classifier JSON instruction and trusted findings",
+      "path": "crates/codegen/xai-grok-workspace/src/permission/auto_mode/mod.rs",
+      "line": 1169
+    },
+    {
+      "group": "Classifiers",
+      "role": "System",
+      "name": "Laziness classifier",
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/laziness_classifier.rs",
+      "line": 83
+    },
+    {
+      "group": "Memory",
+      "role": "System",
+      "name": "Memory flush",
+      "path": "crates/codegen/xai-grok-memory/src/flush.rs",
+      "line": 57
+    },
+    {
+      "group": "Memory",
+      "role": "System",
+      "name": "Memory delta flush",
+      "path": "crates/codegen/xai-grok-memory/src/flush.rs",
+      "line": 86
+    },
+    {
+      "group": "Memory",
+      "role": "System",
+      "name": "Memory dream",
+      "path": "crates/codegen/xai-grok-memory/src/dream.rs",
+      "line": 79
+    },
+    {
+      "group": "Memory",
+      "role": "System",
+      "name": "Batch dream",
+      "path": "crates/codegen/xai-grok-shell/src/session/batch_dream.rs",
+      "line": 31
+    },
+    {
+      "group": "Memory",
+      "role": "System",
+      "name": "Memory v2 dream",
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/v2_memory_dream.rs",
+      "line": 1138
+    },
+    {
+      "group": "Memory",
+      "role": "System",
+      "name": "Memory v2 capture",
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/memory_capture.rs",
+      "line": 308
+    },
+    {
+      "group": "Compaction",
+      "role": "Summary request",
+      "name": "Common self-summarization",
+      "path": "crates/common/xai-grok-compaction/src/code_compaction/prompt.rs",
+      "line": 34
+    },
+    {
+      "group": "Compaction",
+      "role": "Summary request",
+      "name": "Session self-summarization",
+      "path": "crates/codegen/xai-grok-shell/src/session/helpers/session_compact.rs",
+      "line": 23
+    },
+    {
+      "group": "Summaries and suggestions",
+      "role": "System",
+      "name": "Session summary",
+      "path": "crates/codegen/xai-grok-shell/src/session/helpers/session_summary.rs",
+      "line": 197
+    },
+    {
+      "group": "Summaries and suggestions",
+      "role": "System",
+      "name": "Turn summary",
+      "path": "crates/codegen/xai-grok-shell/src/session/helpers/turn_summary.rs",
+      "line": 75
+    },
+    {
+      "group": "Summaries and suggestions",
+      "role": "System",
+      "name": "Session recap",
+      "path": "crates/codegen/xai-grok-shell/src/session/helpers/session_recap.rs",
+      "line": 20
+    },
+    {
+      "group": "Summaries and suggestions",
+      "role": "System",
+      "name": "Prompt suggestion",
+      "path": "crates/codegen/xai-grok-shell/src/session/helpers/prompt_suggest.rs",
+      "line": 100
+    },
+    {
+      "group": "Summaries and suggestions",
+      "role": "Instruction",
+      "name": "Side question",
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/recap.rs",
+      "line": 20
+    },
+    {
+      "group": "Workflow",
+      "role": "Task prompt",
+      "name": "Deep research planner",
+      "path": "crates/codegen/xai-grok-shell/src/session/workflows/deep_research.rhai",
+      "line": 49
+    },
+    {
+      "group": "Workflow",
+      "role": "Task prompt",
+      "name": "Deep research investigator",
+      "path": "crates/codegen/xai-grok-shell/src/session/workflows/deep_research.rhai",
+      "line": 123
+    },
+    {
+      "group": "Workflow",
+      "role": "Task prompt",
+      "name": "Deep research verifier",
+      "path": "crates/codegen/xai-grok-shell/src/session/workflows/deep_research.rhai",
+      "line": 261
+    },
+    {
+      "group": "Workflow",
+      "role": "Task prompt",
+      "name": "Deep research synthesis",
+      "path": "crates/codegen/xai-grok-shell/src/session/workflows/deep_research.rhai",
+      "line": 416
+    },
+    {
+      "group": "Agent and subagents",
+      "role": "Renderer",
+      "name": "Select and decode original templates",
+      "path": "crates/codegen/xai-grok-agent/src/prompt/template.rs",
+      "line": 14
+    },
+    {
+      "group": "Agent and subagents",
+      "role": "Runtime override",
+      "name": "Choose the label and system template",
+      "path": "crates/codegen/xai-grok-shell/src/util/config/resolve/system_prompt.rs",
+      "line": 7
+    },
+    {
+      "group": "Reminders and context",
+      "role": "System reminder assembler",
+      "name": "Chat request system reminder",
+      "path": "crates/codegen/xai-chat-state/src/actor/request_builder.rs",
+      "line": 197
+    },
+    {
+      "group": "Reminders and context",
+      "role": "Reminder",
+      "name": "Doom loop recovery",
+      "path": "crates/codegen/xai-grok-sampler/src/doom_loop_recovery.rs",
+      "line": 23
+    },
+    {
+      "group": "Reminders and context",
+      "role": "Reminder",
+      "name": "Long reasoning",
+      "path": "crates/codegen/xai-grok-shell/src/session/long_reasoning_reminder.rs",
+      "line": 17
+    },
+    {
+      "group": "Reminders and context",
+      "role": "Reminder",
+      "name": "Output continuation after length limit",
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/length_salvage.rs",
+      "line": 12
+    },
+    {
+      "group": "Reminders and context",
+      "role": "Reminder",
+      "name": "Output token cutoff",
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/sampler_turn.rs",
+      "line": 118
+    },
+    {
+      "group": "Reminders and context",
+      "role": "Reminder",
+      "name": "Unfinished tasks",
+      "path": "crates/common/xai-interjection-core/src/format.rs",
+      "line": 9
+    },
+    {
+      "group": "Reminders and context",
+      "role": "Continuation request",
+      "name": "Auto-continue after compaction",
+      "path": "crates/codegen/xai-chat-state/src/compaction_utils.rs",
+      "line": 320
+    },
+    {
+      "group": "Reminders and context",
+      "role": "Assembler",
+      "name": "System prompt context and dynamic placeholders",
+      "path": "crates/codegen/xai-grok-agent/src/prompt/context.rs",
+      "line": 233
+    },
+    {
+      "group": "Reminders and context",
+      "role": "Assembler",
+      "name": "Project and user instructions",
+      "path": "crates/codegen/xai-grok-agent/src/prompt/agents_md.rs"
+    },
+    {
+      "group": "Reminders and context",
+      "role": "Assembler",
+      "name": "Skill discovery and prompt injection",
+      "path": "crates/codegen/xai-grok-agent/src/prompt/skills.rs"
+    },
+    {
+      "group": "Reminders and context",
+      "role": "Assembler",
+      "name": "Compose user message and rule sections",
+      "path": "crates/codegen/xai-grok-agent/src/prompt/user_message.rs"
+    },
+    {
+      "group": "Reminders and context",
+      "role": "Assembler",
+      "name": "Install the resolved system prompt",
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/prompt_build.rs",
+      "line": 315
+    }
+  ],
+  "callsites": [
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/request_builder.rs",
+      "line": 197
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 216
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 782
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 961
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1060
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1234
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1252
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1289
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1310
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1455
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1503
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1614
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1629
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1689
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1708
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1762
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1791
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1842
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1871
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1914
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 1957
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 2112
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 2193
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 2252
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 2365
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 2414
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 2493
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 2596
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 2893
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 2927
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 3392
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 3697
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 3746
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 3759
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 3774
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 3797
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 3912
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 3940
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 3960
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 3979
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 3991
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 4459
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 4477
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 4504
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 4530
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 4584
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 4607
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 4789
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 4831
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 4874
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 4927
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 4975
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 5011
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 5025
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 5053
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 5148
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 5258
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 5335
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 5388
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 5411
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/actor/tests.rs",
+      "line": 5445
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/compaction_utils.rs",
+      "line": 988
+    },
+    {
+      "path": "crates/codegen/xai-chat-state/src/conversation_util.rs",
+      "line": 33
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampler/src/doom_loop_recovery.rs",
+      "line": 552
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampling-types/src/conversation.rs",
+      "line": 91
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampling-types/src/conversation.rs",
+      "line": 966
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampling-types/src/conversation.rs",
+      "line": 1292
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampling-types/src/conversation.rs",
+      "line": 1362
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampling-types/src/conversation.rs",
+      "line": 2136
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampling-types/src/conversation.rs",
+      "line": 2137
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampling-types/src/conversation/chat_completions.rs",
+      "line": 6
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampling-types/src/conversation/chat_completions.rs",
+      "line": 72
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampling-types/src/conversation/responses.rs",
+      "line": 199
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampling-types/src/conversation/test_support.rs",
+      "line": 37
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampling-types/src/conversation/test_support.rs",
+      "line": 70
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampling-types/src/types.rs",
+      "line": 253
+    },
+    {
+      "path": "crates/codegen/xai-grok-sampling-types/src/types.rs",
+      "line": 316
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/agent/subagent/handle_request.rs",
+      "line": 986
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/laziness.rs",
+      "line": 405
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/memory_capture.rs",
+      "line": 332
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/memory_dream.rs",
+      "line": 519
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/memory_dream.rs",
+      "line": 611
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/memory_dream.rs",
+      "line": 880
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/prompt_build.rs",
+      "line": 327
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/prompt_build.rs",
+      "line": 384
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/prompt_build.rs",
+      "line": 389
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/prompt_build.rs",
+      "line": 395
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/prompt_build.rs",
+      "line": 404
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/prompt_build.rs",
+      "line": 413
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/prompt_build.rs",
+      "line": 432
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/prompt_build.rs",
+      "line": 443
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/prompt_build.rs",
+      "line": 458
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/prompt_build.rs",
+      "line": 472
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/recap.rs",
+      "line": 357
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/recap.rs",
+      "line": 655
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/recap.rs",
+      "line": 800
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/reminders.rs",
+      "line": 15
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/reminders.rs",
+      "line": 18
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/sampler_turn.rs",
+      "line": 881
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/sampler_turn.rs",
+      "line": 882
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/session_setup.rs",
+      "line": 40
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/session_setup.rs",
+      "line": 86
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/session_setup.rs",
+      "line": 187
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/session_setup.rs",
+      "line": 312
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/session_setup.rs",
+      "line": 348
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/tool_calls.rs",
+      "line": 3136
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/tool_calls.rs",
+      "line": 3143
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/turn.rs",
+      "line": 1916
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/turn_summary.rs",
+      "line": 109
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/acp_session_impl/v2_memory_dream.rs",
+      "line": 1185
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/batch_dream.rs",
+      "line": 305
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/goal_evaluator.rs",
+      "line": 173
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/helpers/session_summary.rs",
+      "line": 197
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/storage/jsonl/tests.rs",
+      "line": 1741
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/storage/jsonl/tests.rs",
+      "line": 2473
+    },
+    {
+      "path": "crates/codegen/xai-grok-shell/src/session/two_pass.rs",
+      "line": 246
+    },
+    {
+      "path": "crates/codegen/xai-grok-subagent-resolution/src/context.rs",
+      "line": 36
+    },
+    {
+      "path": "crates/codegen/xai-grok-workspace/src/permission/auto_mode/mod.rs",
+      "line": 1190
+    },
+    {
+      "path": "crates/codegen/xai-grok-workspace/src/permission/auto_mode/mod.rs",
+      "line": 1196
+    },
+    {
+      "path": "crates/codegen/xai-grok-workspace/src/permission/auto_mode/mod.rs",
+      "line": 1207
+    },
+    {
+      "path": "crates/common/xai-grok-compaction/src/history/filter.rs",
+      "line": 30
+    },
+    {
+      "path": "crates/common/xai-grok-compaction/src/history/filter.rs",
+      "line": 31
+    },
+    {
+      "path": "crates/common/xai-grok-compaction/src/history/filter.rs",
+      "line": 52
+    },
+    {
+      "path": "crates/common/xai-grok-compaction/src/history/filter.rs",
+      "line": 55
+    }
+  ],
+  "plugins": [
+    {
+      "plugin": "chrome-devtools",
+      "path": "AGENTS.md",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "clerk",
+      "path": "AGENTS.md",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "clerk",
+      "path": "CLAUDE.md",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "cloudflare",
+      "path": "rules/workers.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "modern-web-guidance",
+      "path": "skills/chrome-extensions/references/extensions/prompt-api.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "modern-web-guidance",
+      "path": "skills/modern-web-guidance/guides/built-in-ai/prompt-api.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "CLAUDE.md",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "codex/AGENTS.md",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-access-control-two-layer-pattern.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-access-control.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-agent-runner.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-ai-gateway.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-blobs.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-caching.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-config.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-database-cli-commands.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-database-legacy-extension.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-database-local-dev.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-database-migration-from-extension.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-database-migrations.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-database-operational-footguns.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-database.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-deploy-cli-commands.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-deploy-deployment-patterns.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-deploy-netlify-toml.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-deploy.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-edge-functions.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-forms.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-frameworks-astro.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-frameworks-nextjs.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-frameworks-nuxt.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-frameworks-sveltekit.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-frameworks-tanstack.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-frameworks-vite.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-frameworks.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-functions.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-identity-advanced-patterns.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-identity-authorization-and-sessions.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-identity.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-image-cdn-user-uploads.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-image-cdn.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-mcp-servers-authentication.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-mcp-servers-connecting-clients.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-mcp-servers-file-uploads.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-mcp-servers.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-server.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "cursor/rules/netlify-skills-router.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "netlify",
+      "path": "skills/CLAUDE.md",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "pstack",
+      "path": "pstack/automations/benny/templates/reproduce-automation-prompt.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "pstack",
+      "path": "pstack/automations/benny/templates/triage-automation-prompt.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "supabase",
+      "path": "AGENTS.md",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "supabase",
+      "path": "CLAUDE.md",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "superpowers",
+      "path": "AGENTS.md",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "superpowers",
+      "path": "docs/superpowers/specs/2026-06-10-positive-instruction-redesign-design.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "superpowers",
+      "path": "skills/brainstorming/builder-check-prompt.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "superpowers",
+      "path": "skills/subagent-driven-development/implementer-prompt.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "superpowers",
+      "path": "skills/subagent-driven-development/re-review-prompt.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "superpowers",
+      "path": "skills/subagent-driven-development/task-reviewer-prompt.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "tavily",
+      "path": "rules/tavily-awareness.mdc",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "vercel",
+      "path": ".claude/skills/benchmark-agents/prompts.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "vercel",
+      "path": "CLAUDE.md",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "vercel",
+      "path": "skills/react-best-practices/AGENTS.md",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "vercel",
+      "path": "skills/react-best-practices/upstream/AGENTS.md",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-kit/install/AGENTS.md",
+      "kind": "instruction-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/blog/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/bookings/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/cms/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/donations/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/events/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/faq/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/forms/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/members/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/portfolio/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/pricing-plans/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/rentals/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/restaurants/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/shared/capabilities/site-search/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-headless-templates/storefront/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-vibe-headless/references/blog/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-vibe-headless/references/bookings/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-vibe-headless/references/cms/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-vibe-headless/references/donations/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-vibe-headless/references/events/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-vibe-headless/references/forms/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-vibe-headless/references/members/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-vibe-headless/references/portfolio/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-vibe-headless/references/pricing-plans/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-vibe-headless/references/rentals/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-vibe-headless/references/restaurants/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    },
+    {
+      "plugin": "wix",
+      "path": "skills/wix-vibe-headless/references/storefront/INSTRUCTIONS.md",
+      "kind": "prompt-file"
+    }
+  ]
+}

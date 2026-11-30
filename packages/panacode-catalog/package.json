@@ -1,0 +1,26 @@
+{
+  "name": "@panacode/catalog",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./inventory": "./src/inventory.ts",
+    "./store": "./src/store.ts"
+  },
+  "scripts": {
+    "build:catalog": "bun run src/build.ts",
+    "test:catalog": "bun test ./test/catalog.e2e.ts",
+    "test:store": "bun test ./test/store.e2e.ts",
+    "test:store:corpus": "bun test ./test/store-corpus.e2e.ts",
+    "typecheck": "bun check --no-script"
+  },
+  "dependencies": {
+    "@opencode/util": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@tsconfig/bun": "catalog:",
+    "@types/bun": "catalog:",
+    "@typescript/native": "catalog:"
+  }
+}

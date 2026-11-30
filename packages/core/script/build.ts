@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { $ } from "bun"
+import { $, type BunPlugin } from "bun"
 import { rm } from "node:fs/promises"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -13,6 +13,14 @@ await $`bun tsc -p tsconfig.build.json`
 
 const root = path.resolve("src")
 const files = await Array.fromAsync(new Bun.Glob("**/*.ts").scan({ cwd: root, absolute: true }))
+const panacodeCatalog: BunPlugin = {
+  name: "panacode-catalog",
+  setup(build) {
+    build.onResolve({ filter: /^@panacode\/catalog\/(inventory|store)$/ }, (args) => ({
+      path: Bun.resolveSync(args.path, args.resolveDir),
+    }))
+  },
+}
 const result = await Bun.build({
   entrypoints: files.filter((file) => !file.endsWith(".d.ts")),
   root,
@@ -20,17 +28,9 @@ const result = await Bun.build({
   target: "node",
   format: "esm",
   packages: "external",
-  external: [
-    "#sqlite",
-    "#pty",
-    "#claude-agent-sdk",
-    "#persistent-pty-binary",
-    "#fff",
-    "#photon-wasm",
-    "#v1-migration",
-  ],
+  external: ["#sqlite", "#pty", "#claude-agent-sdk", "#persistent-pty-binary", "#fff", "#photon-wasm", "#v1-migration"],
   splitting: true,
-  plugins: [modelsSnapshotPlugin(await bundledModelsSnapshot())],
+  plugins: [modelsSnapshotPlugin(await bundledModelsSnapshot()), panacodeCatalog],
   loader: {
     ".txt": "text",
     ".md": "text",

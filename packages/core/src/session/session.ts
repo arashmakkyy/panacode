@@ -36,10 +36,10 @@ type PromptRequest = SessionPrompt.Input & {
 }
 
 /**
- * Build once in the host Scope: `const sessions = yield* Session.make()`.
+ * Build once in the host Scope, using the host's data directory.
  * Use `sessions.forSession(id)` for handles that share host services and reload current state.
  */
-export const make = Effect.fn("Session.make")(function* () {
+export const make = Effect.fn("Session.make")(function* (data: string) {
   const bus = yield* Bus.Service
   const database = yield* Database.Service
   const store = yield* SessionStore.Service
@@ -168,7 +168,7 @@ export const make = Effect.fn("Session.make")(function* () {
           // Preparation, the staged revert commit and admission share one acquisition of the session's location
           // services, so projections see its config whoever called prompt.
           return yield* Effect.gen(function* () {
-            const item = yield* restore(SessionPrompt.prepare({ session, messageID, input }))
+            const item = yield* restore(SessionPrompt.prepare({ data, session, messageID, input }))
             // Commit a staged revert only after preparation succeeds, before admitting new work.
             if (session.revert) yield* SessionRevert.commit(bus, session)
             return yield* admission.admit({
@@ -238,7 +238,7 @@ export const make = Effect.fn("Session.make")(function* () {
     input: { messageID?: SessionMessage.ID; skill: Skill.ID; resume?: boolean },
   ) {
     const session = yield* get(sessionID)
-    const skill = yield* SessionSkill.get({ session, skill: input.skill }).pipe(
+    const skill = yield* SessionSkill.get({ data, session, skill: input.skill }).pipe(
       Effect.provideService(Instance.Service, instances),
     )
     yield* bus.publish(

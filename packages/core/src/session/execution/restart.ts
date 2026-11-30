@@ -5,6 +5,7 @@ import { isReadonlyArrayNonEmpty } from "effect/Array"
 import { makeGlobalNode } from "@opencode/util/effect/app-node"
 import { Shell as ShellSchema } from "@opencode/schema/shell"
 import { Bus } from "../../bus.js"
+import { PanacodeAutomationBudget } from "../../panacode/automation-budget.js"
 import { Database } from "../../database/database.js"
 import { Instance } from "../../instance/service.js"
 import { Job } from "../../job.js"
@@ -367,6 +368,7 @@ export const layer = (options?: Options) =>
       return Service.of({
         resumeSuspendedSessions: Effect.gen(function* () {
           const active = yield* execution.active
+          yield* PanacodeAutomationBudget.make(db).recover(active)
           const pending = yield* jobs.pendingBackground
           const children = new Set(
             pending.flatMap((background) =>

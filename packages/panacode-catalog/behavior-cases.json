@@ -1,0 +1,218 @@
+[
+  {
+    "id": "system-resolution",
+    "stage": 9,
+    "entry": "session model request",
+    "anchors": [
+      "prompt",
+      "Select and decode original templates",
+      "Choose the label and system template",
+      "Install the resolved system prompt",
+      "System prompt context and dynamic placeholders"
+    ],
+    "trigger": "Start and resume sessions with the default and explicit system profile.",
+    "input": "Pinned main template, a profile override, and a fixture workspace context.",
+    "expected": "The provider request uses the resolved system role and expanded context for the selected profile.",
+    "failure": "The wrong template is selected, expansion leaves unresolved fields, or the profile leaks across sessions."
+  },
+  {
+    "id": "patch-guidance",
+    "stage": 9,
+    "entry": "session tool request",
+    "anchors": ["apply_patch_prompt"],
+    "trigger": "Run a fixture with the patch tool available.",
+    "input": "A small tracked file and a single-source edit request.",
+    "expected": "The selected patch instructions and tool schema produce a valid change to the specified file.",
+    "failure": "Guidance targets a tool the session cannot call or the requested patch changes an unrelated file."
+  },
+  {
+    "id": "subagent-profiles",
+    "stage": 9,
+    "entry": "subagent Job",
+    "anchors": ["subagent_prompt", "Orchestrator", "General purpose", "Explore", "Plan"],
+    "trigger": "Dispatch one child with each supported role and recover an interrupted parent.",
+    "input": "Explicit delegation, scoped permissions, and an observable response from each child.",
+    "expected": "Each child receives its role context and reports its result through the parent inbox.",
+    "failure": "A child changes permission scope, loses its result, or repeats a completed job after restart."
+  },
+  {
+    "id": "browser-verification",
+    "stage": 9,
+    "entry": "session capability guidance",
+    "anchors": ["Browser verification"],
+    "trigger": "Compare a browser verification task in sessions with and without a ready browser capability.",
+    "input": "A test page and a requirement to verify a visible state.",
+    "expected": "The configured case receives the browser guidance and reports the observed state.",
+    "failure": "A session claims browser verification without executing a connected browser action."
+  },
+  {
+    "id": "goal-instructions",
+    "stage": 10,
+    "entry": "native Goal session",
+    "anchors": [
+      "goal_rules",
+      "goal_rules_legacy",
+      "goal_plan_block",
+      "goal_task_discipline",
+      "goal_continuation_directive",
+      "goal_continuation_directive_legacy"
+    ],
+    "trigger": "Create and resume goals exercising the current and legacy source branches.",
+    "input": "An objective with incomplete tasks, a valid plan path, and a separate no-plan case.",
+    "expected": "The matching directive is rendered, and plan context is injected only when available.",
+    "failure": "A stale branch or missing plan path causes the agent to misuse goal state."
+  },
+  {
+    "id": "goal-plan-strategy-summary",
+    "stage": 10,
+    "entry": "native Goal jobs",
+    "anchors": ["goal_planner_prompt", "goal_strategist_prompt", "goal_summarizer_prompt"],
+    "trigger": "Start an objective, feed contradictory progress, and request the goal summary.",
+    "input": "A bounded goal with tasks, failing evidence, and a revised result.",
+    "expected": "Planning, strategy and summary contexts consume the correct goal revision and their results reach the Goal state.",
+    "failure": "A stale plan overwrites updated work, a helper bypasses budget, or the summary claims an unverified outcome."
+  },
+  {
+    "id": "goal-evaluate-verify",
+    "stage": 10,
+    "entry": "native Goal judge and verifier",
+    "anchors": [
+      "Goal evaluator",
+      "goal_verifier_prompt",
+      "goal_verifier_resume_prompt",
+      "goal_verifier_kind_lens_analysis",
+      "goal_verifier_kind_lens_code_change",
+      "goal_verifier_kind_lens_research"
+    ],
+    "trigger": "Verify a claimed result and resume a goal that failed verification.",
+    "input": "Separate analysis, code-change and research histories with both supporting and contradictory evidence.",
+    "expected": "The matching evidence requirements determine completion or return the goal for correction.",
+    "failure": "An unsupported declaration closes the goal or resume discards the verifier finding."
+  },
+  {
+    "id": "compaction-requests",
+    "stage": 9,
+    "entry": "native session compaction",
+    "anchors": [
+      "full_replace_summary_prompt",
+      "compaction_developer_prompt",
+      "compaction_user_prompt",
+      "intra_compaction_system",
+      "intra_compaction_user",
+      "Common self-summarization",
+      "Session self-summarization",
+      "Post-compaction system prompt",
+      "Auto-continue after compaction"
+    ],
+    "trigger": "Compact an active history, admit a new message during compaction, and resume execution.",
+    "input": "A transcript with user instructions, prior tool data and a partially completed task.",
+    "expected": "The source strategy selects the right prompt roles and preserves the task, constraints and newly admitted message.",
+    "failure": "A lost checkpoint, repeated compaction, or summary drops a user constraint."
+  },
+  {
+    "id": "permission-classification",
+    "stage": 11,
+    "entry": "native permission policy",
+    "anchors": ["Auto-mode permission classifier", "Permission classifier JSON instruction and trusted findings"],
+    "trigger": "Request automatic classification for a tool invocation under explicit policy.",
+    "input": "An allowed, denied and ambiguous invocation plus trusted findings and a malformed classifier response.",
+    "expected": "The classifier returns structured output and the effective policy is applied before execution.",
+    "failure": "A model result overrides a deny or malformed output authorizes an action."
+  },
+  {
+    "id": "completion-classification",
+    "stage": 11,
+    "entry": "session completion classifier",
+    "anchors": ["Laziness classifier"],
+    "trigger": "Evaluate a completion eligible for the lazy-response check.",
+    "input": "A complete artifact and a corresponding answer that abandons the requested work.",
+    "expected": "The classifier distinguishes the two outcomes and preserves the configured continuation limit.",
+    "failure": "An erroneous retry loops or a completed result is discarded."
+  },
+  {
+    "id": "memory-flush",
+    "stage": 11,
+    "entry": "session memory capture",
+    "anchors": ["Memory flush", "Memory delta flush", "Memory v2 capture"],
+    "trigger": "Capture a first history, a later delta and the equivalent v2 observation batch.",
+    "input": "Known durable facts, transient content, and a duplicated or interrupted capture request.",
+    "expected": "Capture persists allowed durable input once and keeps its position through retry and restart.",
+    "failure": "Capture duplicates a fact, commits a rejected response, or writes content into a different scope."
+  },
+  {
+    "id": "memory-consolidation",
+    "stage": 11,
+    "entry": "memory consolidation Job",
+    "anchors": ["Memory dream", "Batch dream", "Memory v2 dream"],
+    "trigger": "Consolidate a normal note, a batch, and claimed v2 observations.",
+    "input": "Overlapping notes, existing topics, a late retry and a competing project.",
+    "expected": "Consolidation uses supplied items and preserves unrelated topics and project isolation.",
+    "failure": "A retry duplicates updates, consumes unclaimed observations, or crosses an account boundary."
+  },
+  {
+    "id": "session-summaries",
+    "stage": 11,
+    "entry": "session summary, turn summary and recap",
+    "anchors": ["Session summary", "Turn summary", "Session recap"],
+    "trigger": "Request a summary and recap, then repeat without new main-session progress.",
+    "input": "A history containing user and assistant prose, tools and a bounded recent response.",
+    "expected": "Each summary uses its intended transcript scope and the recap watermark prevents repeated automatic display.",
+    "failure": "A summary changes durable history or an unchanged Session repeatedly generates recap work."
+  },
+  {
+    "id": "suggestion-and-side-question",
+    "stage": 11,
+    "entry": "session suggestions and isolated question",
+    "anchors": ["Prompt suggestion", "Side question"],
+    "trigger": "Request a suggestion and ask a side question about a prior answer.",
+    "input": "A bounded transcript, a candidate suggestion with surrounding formatting, and a side question.",
+    "expected": "The accepted suggestion is normalized and the side answer preserves the main Session objective.",
+    "failure": "A malformed suggestion appears or side-question inputs replace the main task."
+  },
+  {
+    "id": "deep-research",
+    "stage": 12,
+    "entry": "deep research Workflow",
+    "anchors": [
+      "Deep research planner",
+      "Deep research investigator",
+      "Deep research verifier",
+      "Deep research synthesis"
+    ],
+    "trigger": "Research an objective with two consistent sources, a contradiction and an unreachable source.",
+    "input": "Versioned reference documents with known claims and explicit workflow budgets.",
+    "expected": "Plans, retrieved evidence, verification and synthesis can be traced to their separately executed jobs.",
+    "failure": "Synthesis cites an unopened source or treats incomplete work as complete after cancellation."
+  },
+  {
+    "id": "prompt-assembly",
+    "stage": 9,
+    "entry": "session context assembly",
+    "anchors": [
+      "Chat request system reminder",
+      "Project and user instructions",
+      "Skill discovery and prompt injection",
+      "Compose user message and rule sections"
+    ],
+    "trigger": "Send a message after changing a skill, workspace instructions and the current path.",
+    "input": "Versioned workspace rules, allowed and denied skill fixtures, and an ordinary user prompt.",
+    "expected": "The provider request preserves user content, attaches related instructions once and respects skill permissions.",
+    "failure": "An unrelated edit rewrites the stable prefix, or denied instructions reach the model."
+  },
+  {
+    "id": "continuation-reminders",
+    "stage": 9,
+    "entry": "session continuation and limits",
+    "anchors": [
+      "Doom loop recovery",
+      "Long reasoning",
+      "Output continuation after length limit",
+      "Output token cutoff",
+      "Unfinished tasks"
+    ],
+    "trigger": "Exercise repeated calls, reasoning or output limits, and a response with unfinished work.",
+    "input": "A scripted repeated-tool trace, a capped completion, and a session with pending task state.",
+    "expected": "The correct reminder or recovery branch is visible in the provider trace, and user cancellation takes precedence.",
+    "failure": "A reminder creates unbounded retries or continuation loses user instructions."
+  }
+]

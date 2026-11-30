@@ -42,6 +42,7 @@ import { ShellSelect } from "@opencode/core/shell/select"
 import { makeGlobalNode, makeLocationNode } from "@opencode/util/effect/app-node"
 import { LayerNode } from "@opencode/util/effect/layer-node"
 import { Global } from "@opencode/util/global"
+import { ProductIdentity } from "@opencode/util/product-identity"
 import { Context, Deferred, Effect, Exit, Layer, Logger, Ref, Schedule, Schema, Scope } from "effect"
 import { tempGlobalLayer } from "./fixture/global"
 import { offlineModels } from "./fixture/models"
@@ -197,7 +198,7 @@ type HarnessInput = {
 const setup = Effect.fnUntraced(function* (input?: HarnessInput) {
   const dir = yield* tmpdirScoped()
   if (input?.config)
-    yield* Effect.promise(() => Bun.write(path.join(dir.path, "opencode.json"), JSON.stringify(input.config)))
+    yield* Effect.promise(() => Bun.write(path.join(dir.path, ProductIdentity.defaultConfigFile), JSON.stringify(input.config)))
   const location = Location.Ref.make({ directory: AbsolutePath.make(dir.path) })
   const global = yield* Layer.buildWithScope(tempGlobalLayer, yield* Effect.scope)
   const llmContext = yield* Layer.buildWithScope(llmLayer, yield* Effect.scope)

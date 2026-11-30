@@ -4,6 +4,8 @@ import type { Context } from "@opencode/plugin/effect/plugin"
 import { ToolFailure } from "@opencode/ai/effect"
 import { Effect, Schema } from "effect"
 import { FSUtil } from "@opencode/util/fs-util"
+import { Global } from "@opencode/util/global"
+import { ImportedSkills } from "../../panacode/imported-skills.js"
 import { Skill } from "../../skill.js"
 import { Permission } from "../../permission.js"
 
@@ -34,6 +36,8 @@ export const Plugin = {
     const fs = yield* FSUtil.Service
     const skills = yield* Skill.Service
     const permission = yield* Permission.Service
+    const global = yield* Global.Service
+    const imported = yield* Effect.context<ImportedSkills.Services>()
     yield* ctx.tool
       .transform((editor) =>
         editor.add({
@@ -44,6 +48,19 @@ export const Plugin = {
           output: Output,
           execute: (input, context) =>
             Effect.gen(function* () {
+              if (ImportedSkills.matches(input.id)) {
+                const loaded = yield* ImportedSkills.load({
+                  data: global.data,
+                  id: input.id,
+                  requester: "model",
+                  invocation: Permission.invocation(context),
+                }).pipe(
+                  Effect.provide(imported),
+                  Effect.mapError((error) => unableToLoad(input.id, error)),
+                )
+                const { directory, output: content } = ImportedSkills.prepare(loaded)
+                return { output: { directory, content }, content, metadata: { name: loaded.info.name, directory } }
+              }
               const skill = yield* skills.get(input.id)
               if (!skill) return yield* unableToLoad(input.id)
               return yield* Effect.gen(function* () {

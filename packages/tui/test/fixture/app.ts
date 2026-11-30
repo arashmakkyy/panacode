@@ -1,3 +1,4 @@
+import { InputRenderable, TextareaRenderable } from "@opentui/core"
 import { createTestRenderer, type TestRendererSetup } from "@opentui/core/testing"
 import { Effect, FileSystem } from "effect"
 import path from "node:path"
@@ -15,6 +16,7 @@ export async function createAppFixture(
     config?: Config.Info
     args?: TuiInput["args"]
     fetch?: FetchHandler
+    endpoint?: TuiInput["server"]["endpoint"]
     // A renderer whose owner already set up its terminal, such as the simulation renderer.
     setup?: TestRendererSetup
   } = {},
@@ -35,11 +37,11 @@ export async function createAppFixture(
   const calls = createFetch(input.fetch, events)
   // Updates apply to a copy, as a config file would, so preference writes persist for the rest of the test.
   let config: Config.Info = structuredClone(input.config ?? { animations: false })
-  const server = Bun.serve({ port: 0, fetch: (request) => calls.fetch(request) })
+  const server = Bun.serve({ port: 0, idleTimeout: 0, fetch: (request) => calls.fetch(request) })
   const task = Effect.runPromise(
     run({
       app: { name: "test", version: "test", channel: "test" },
-      server: { endpoint: { url: server.url.toString() } },
+      server: { endpoint: input.endpoint ?? { url: server.url.toString() } },
       config: {
         get: async () => config,
         update: async (mutate) => {
@@ -75,12 +77,20 @@ export async function createAppFixture(
     events,
     config: () => config,
     ready: ready.promise,
+    inputFilterFocused(value?: string) {
+      const current = setup.renderer.currentFocusedRenderable
+      return current instanceof InputRenderable && (value === undefined || current.plainText === value)
+    },
+    textareaFocused() {
+      const current = setup.renderer.currentFocusedRenderable
+      return current instanceof TextareaRenderable && !(current instanceof InputRenderable)
+    },
     async [Symbol.asyncDispose]() {
       try {
         if (!setup.renderer.isDestroyed) setup.renderer.destroy()
         await task
       } finally {
-        await server.stop()
+        await server.stop(true)
         await root[Symbol.asyncDispose]()
       }
     },

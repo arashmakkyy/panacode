@@ -768,6 +768,7 @@ export const builtins = compose({
   "microsoft-office": microsoftOffice,
   sources,
   goal,
+  "panacode-catalog": panacodeCatalog,
 })
 ```
 
@@ -793,6 +794,7 @@ export const builtins = compose({
   "microsoft-office": { ...microsoftOffice, windowEntry: eager(microsoftOfficeRenderer) },
   sources: { ...sources, windowEntry: eager(sourcesRenderer) },
   goal: { ...goal, windowEntry: eager(goalRenderer) },
+  "panacode-catalog": { ...panacodeCatalog, windowEntry: eager(panacodeCatalogRenderer) },
 })
 ```
 

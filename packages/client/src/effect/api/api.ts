@@ -35,6 +35,7 @@ import type { Credential } from "@opencode/schema/credential"
 import type { PermissionSaved } from "@opencode/schema/permission-saved"
 import type { FileSystem } from "@opencode/schema/filesystem"
 import type { Command } from "@opencode/schema/command"
+import type { PanacodeCapability } from "@opencode/schema/panacode-capability"
 import type { OpenCodeEvent } from "@opencode/protocol/groups/event"
 import type { Pty } from "@opencode/schema/pty"
 import type { Schedule } from "@opencode/schema/schedule"
@@ -2053,6 +2054,233 @@ export interface SkillApi<E = never> {
   readonly list: SkillListOperation<E>
 }
 
+export type ExperimentalPanacodeAutomationBudgetInput = {
+  readonly sessionID: Session.ID
+  readonly offset?: number | undefined
+}
+export type ExperimentalPanacodeAutomationBudgetOutput = {
+  readonly ownerSessionID: Session.ID
+  readonly limits: {
+    readonly calls?: number | undefined
+    readonly tokens?: number | undefined
+    readonly usd?: number | undefined
+  }
+  readonly spent: { readonly calls: number; readonly tokens: number; readonly usd: number }
+  readonly held: { readonly calls: number; readonly tokens: number; readonly usd: number }
+  readonly unknownTokens: number
+  readonly unknownUSD: number
+  readonly attempts: ReadonlyArray<{
+    readonly id: string
+    readonly sessionID: Session.ID
+    readonly jobID?: string | undefined
+    readonly task?: string | undefined
+    readonly kind: "subagent" | "title" | "compaction" | "generation"
+    readonly model: string
+    readonly state: "reserved" | "dispatched" | "settled" | "cancelled" | "uncertain" | "interrupted"
+    readonly tokensReserved?: number | undefined
+    readonly usdReserved?: number | undefined
+    readonly tokens?: number | undefined
+    readonly usd?: number | undefined
+    readonly timeCreated: number
+  }>
+  readonly nextOffset?: number | undefined
+}
+export type ExperimentalPanacodeAutomationBudgetOperation<E = never> = (
+  input: ExperimentalPanacodeAutomationBudgetInput,
+) => Effect.Effect<ExperimentalPanacodeAutomationBudgetOutput, E>
+
+export type ExperimentalPanacodeSetAutomationBudgetInput = {
+  readonly sessionID: Session.ID
+  readonly limits: {
+    readonly calls?: number | undefined
+    readonly tokens?: number | undefined
+    readonly usd?: number | undefined
+  }
+}
+export type ExperimentalPanacodeSetAutomationBudgetOutput = {
+  readonly ownerSessionID: Session.ID
+  readonly limits: {
+    readonly calls?: number | undefined
+    readonly tokens?: number | undefined
+    readonly usd?: number | undefined
+  }
+  readonly spent: { readonly calls: number; readonly tokens: number; readonly usd: number }
+  readonly held: { readonly calls: number; readonly tokens: number; readonly usd: number }
+  readonly unknownTokens: number
+  readonly unknownUSD: number
+  readonly attempts: ReadonlyArray<{
+    readonly id: string
+    readonly sessionID: Session.ID
+    readonly jobID?: string | undefined
+    readonly task?: string | undefined
+    readonly kind: "subagent" | "title" | "compaction" | "generation"
+    readonly model: string
+    readonly state: "reserved" | "dispatched" | "settled" | "cancelled" | "uncertain" | "interrupted"
+    readonly tokensReserved?: number | undefined
+    readonly usdReserved?: number | undefined
+    readonly tokens?: number | undefined
+    readonly usd?: number | undefined
+    readonly timeCreated: number
+  }>
+  readonly nextOffset?: number | undefined
+}
+export type ExperimentalPanacodeSetAutomationBudgetOperation<E = never> = (
+  input: ExperimentalPanacodeSetAutomationBudgetInput,
+) => Effect.Effect<ExperimentalPanacodeSetAutomationBudgetOutput, E>
+
+export type ExperimentalPanacodeDatadogSetupInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+}
+export type ExperimentalPanacodeDatadogSetupOutput = {
+  readonly location: Location.PublicRef
+  readonly data: PanacodeCapability.DatadogSetup
+}
+export type ExperimentalPanacodeDatadogSetupOperation<E = never> = (
+  input?: ExperimentalPanacodeDatadogSetupInput,
+) => Effect.Effect<ExperimentalPanacodeDatadogSetupOutput, E>
+
+export type ExperimentalPanacodeSetDatadogSiteInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly site: "us1" | "us3" | "us5" | "eu" | "ap1" | "ap2" | "uk1"
+}
+export type ExperimentalPanacodeSetDatadogSiteOutput = {
+  readonly location: Location.PublicRef
+  readonly data: PanacodeCapability.DatadogSetup
+}
+export type ExperimentalPanacodeSetDatadogSiteOperation<E = never> = (
+  input: ExperimentalPanacodeSetDatadogSiteInput,
+) => Effect.Effect<ExperimentalPanacodeSetDatadogSiteOutput, E>
+
+export type ExperimentalPanacodeListInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly kind?: "skill" | "plugin" | undefined
+  readonly cursor?: string | undefined
+  readonly limit?: number | undefined
+}
+export type ExperimentalPanacodeListOutput = {
+  readonly location: Location.PublicRef
+  readonly data: PanacodeCapability.Page
+}
+export type ExperimentalPanacodeListOperation<E = never> = (
+  input?: ExperimentalPanacodeListInput,
+) => Effect.Effect<ExperimentalPanacodeListOutput, E>
+
+export type ExperimentalPanacodeSearchInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly kind?: "skill" | "plugin" | undefined
+  readonly cursor?: string | undefined
+  readonly limit?: number | undefined
+  readonly query: string
+}
+export type ExperimentalPanacodeSearchOutput = {
+  readonly location: Location.PublicRef
+  readonly data: PanacodeCapability.Page
+}
+export type ExperimentalPanacodeSearchOperation<E = never> = (
+  input: ExperimentalPanacodeSearchInput,
+) => Effect.Effect<ExperimentalPanacodeSearchOutput, E>
+
+export type ExperimentalPanacodeDescribeInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly id: string
+}
+export type ExperimentalPanacodeDescribeOutput = {
+  readonly location: Location.PublicRef
+  readonly data: PanacodeCapability.Entry
+}
+export type ExperimentalPanacodeDescribeOperation<E = never> = (
+  input: ExperimentalPanacodeDescribeInput,
+) => Effect.Effect<ExperimentalPanacodeDescribeOutput, E>
+
+export type ExperimentalPanacodeStatusInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+}
+export type ExperimentalPanacodeStatusOutput = {
+  readonly location: Location.PublicRef
+  readonly data: PanacodeCapability.Status
+}
+export type ExperimentalPanacodeStatusOperation<E = never> = (
+  input?: ExperimentalPanacodeStatusInput,
+) => Effect.Effect<ExperimentalPanacodeStatusOutput, E>
+
+export type ExperimentalPanacodeResourceInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly sessionID: Session.ID
+  readonly id: Skill.ID
+  readonly commit?: string | undefined
+  readonly operation: "resources" | "read"
+  readonly path?: string | undefined
+  readonly offset?: number | undefined
+  readonly limit?: number | undefined
+}
+export type ExperimentalPanacodeResourceOutput = PanacodeCapability.Resource
+export type ExperimentalPanacodeResourceOperation<E = never> = (
+  input: ExperimentalPanacodeResourceInput,
+) => Effect.Effect<ExperimentalPanacodeResourceOutput, E>
+
+export type ExperimentalPanacodePrepareInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly id?: string | undefined
+}
+export type ExperimentalPanacodePrepareOutput = {
+  readonly location: Location.PublicRef
+  readonly data: PanacodeCapability.Status
+}
+export type ExperimentalPanacodePrepareOperation<E = never> = (
+  input?: ExperimentalPanacodePrepareInput,
+) => Effect.Effect<ExperimentalPanacodePrepareOutput, E>
+
+export type ExperimentalPanacodeEnableInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly id: string
+}
+export type ExperimentalPanacodeEnableOutput = {
+  readonly location: Location.PublicRef
+  readonly data: PanacodeCapability.Entry
+}
+export type ExperimentalPanacodeEnableOperation<E = never> = (
+  input: ExperimentalPanacodeEnableInput,
+) => Effect.Effect<ExperimentalPanacodeEnableOutput, E>
+
+export type ExperimentalPanacodeDisableInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly id: string
+}
+export type ExperimentalPanacodeDisableOutput = {
+  readonly location: Location.PublicRef
+  readonly data: PanacodeCapability.Entry
+}
+export type ExperimentalPanacodeDisableOperation<E = never> = (
+  input: ExperimentalPanacodeDisableInput,
+) => Effect.Effect<ExperimentalPanacodeDisableOutput, E>
+
+export type ExperimentalPanacodeRollbackInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+}
+export type ExperimentalPanacodeRollbackOutput = {
+  readonly location: Location.PublicRef
+  readonly data: PanacodeCapability.Status
+}
+export type ExperimentalPanacodeRollbackOperation<E = never> = (
+  input?: ExperimentalPanacodeRollbackInput,
+) => Effect.Effect<ExperimentalPanacodeRollbackOutput, E>
+
+export interface ExperimentalPanacodeApi<E = never> {
+  readonly automationBudget: ExperimentalPanacodeAutomationBudgetOperation<E>
+  readonly setAutomationBudget: ExperimentalPanacodeSetAutomationBudgetOperation<E>
+  readonly datadogSetup: ExperimentalPanacodeDatadogSetupOperation<E>
+  readonly setDatadogSite: ExperimentalPanacodeSetDatadogSiteOperation<E>
+  readonly list: ExperimentalPanacodeListOperation<E>
+  readonly search: ExperimentalPanacodeSearchOperation<E>
+  readonly describe: ExperimentalPanacodeDescribeOperation<E>
+  readonly status: ExperimentalPanacodeStatusOperation<E>
+  readonly resource: ExperimentalPanacodeResourceOperation<E>
+  readonly prepare: ExperimentalPanacodePrepareOperation<E>
+  readonly enable: ExperimentalPanacodeEnableOperation<E>
+  readonly disable: ExperimentalPanacodeDisableOperation<E>
+  readonly rollback: ExperimentalPanacodeRollbackOperation<E>
+}
+
 export type RpcCallInput = {
   readonly rpcID: string
   readonly method: string
@@ -2140,6 +2368,7 @@ export type EventSubscribeInput = {
         | "command.updated"
         | "config.updated"
         | "skill.updated"
+        | "panacode.capability.updated"
         | "pty.created"
         | "pty.updated"
         | "pty.exited"
@@ -3013,6 +3242,123 @@ export type FileUnwatchOutput = ExperimentalFileUnwatchOutput
 /** @deprecated Use `ExperimentalFileUnwatchOperation`. Removed in the next minor. */
 export type FileUnwatchOperation<E = never> = ExperimentalFileUnwatchOperation<E>
 
+/** @deprecated Use `ExperimentalPanacodeAutomationBudgetInput`. Removed in the next minor. */
+export type PanacodeAutomationBudgetInput = ExperimentalPanacodeAutomationBudgetInput
+
+/** @deprecated Use `ExperimentalPanacodeAutomationBudgetOutput`. Removed in the next minor. */
+export type PanacodeAutomationBudgetOutput = ExperimentalPanacodeAutomationBudgetOutput
+
+/** @deprecated Use `ExperimentalPanacodeAutomationBudgetOperation`. Removed in the next minor. */
+export type PanacodeAutomationBudgetOperation<E = never> = ExperimentalPanacodeAutomationBudgetOperation<E>
+
+/** @deprecated Use `ExperimentalPanacodeSetAutomationBudgetInput`. Removed in the next minor. */
+export type PanacodeSetAutomationBudgetInput = ExperimentalPanacodeSetAutomationBudgetInput
+
+/** @deprecated Use `ExperimentalPanacodeSetAutomationBudgetOutput`. Removed in the next minor. */
+export type PanacodeSetAutomationBudgetOutput = ExperimentalPanacodeSetAutomationBudgetOutput
+
+/** @deprecated Use `ExperimentalPanacodeSetAutomationBudgetOperation`. Removed in the next minor. */
+export type PanacodeSetAutomationBudgetOperation<E = never> = ExperimentalPanacodeSetAutomationBudgetOperation<E>
+
+/** @deprecated Use `ExperimentalPanacodeDatadogSetupInput`. Removed in the next minor. */
+export type PanacodeDatadogSetupInput = ExperimentalPanacodeDatadogSetupInput
+
+/** @deprecated Use `ExperimentalPanacodeDatadogSetupOutput`. Removed in the next minor. */
+export type PanacodeDatadogSetupOutput = ExperimentalPanacodeDatadogSetupOutput
+
+/** @deprecated Use `ExperimentalPanacodeDatadogSetupOperation`. Removed in the next minor. */
+export type PanacodeDatadogSetupOperation<E = never> = ExperimentalPanacodeDatadogSetupOperation<E>
+
+/** @deprecated Use `ExperimentalPanacodeSetDatadogSiteInput`. Removed in the next minor. */
+export type PanacodeSetDatadogSiteInput = ExperimentalPanacodeSetDatadogSiteInput
+
+/** @deprecated Use `ExperimentalPanacodeSetDatadogSiteOutput`. Removed in the next minor. */
+export type PanacodeSetDatadogSiteOutput = ExperimentalPanacodeSetDatadogSiteOutput
+
+/** @deprecated Use `ExperimentalPanacodeSetDatadogSiteOperation`. Removed in the next minor. */
+export type PanacodeSetDatadogSiteOperation<E = never> = ExperimentalPanacodeSetDatadogSiteOperation<E>
+
+/** @deprecated Use `ExperimentalPanacodeListInput`. Removed in the next minor. */
+export type PanacodeListInput = ExperimentalPanacodeListInput
+
+/** @deprecated Use `ExperimentalPanacodeListOutput`. Removed in the next minor. */
+export type PanacodeListOutput = ExperimentalPanacodeListOutput
+
+/** @deprecated Use `ExperimentalPanacodeListOperation`. Removed in the next minor. */
+export type PanacodeListOperation<E = never> = ExperimentalPanacodeListOperation<E>
+
+/** @deprecated Use `ExperimentalPanacodeSearchInput`. Removed in the next minor. */
+export type PanacodeSearchInput = ExperimentalPanacodeSearchInput
+
+/** @deprecated Use `ExperimentalPanacodeSearchOutput`. Removed in the next minor. */
+export type PanacodeSearchOutput = ExperimentalPanacodeSearchOutput
+
+/** @deprecated Use `ExperimentalPanacodeSearchOperation`. Removed in the next minor. */
+export type PanacodeSearchOperation<E = never> = ExperimentalPanacodeSearchOperation<E>
+
+/** @deprecated Use `ExperimentalPanacodeDescribeInput`. Removed in the next minor. */
+export type PanacodeDescribeInput = ExperimentalPanacodeDescribeInput
+
+/** @deprecated Use `ExperimentalPanacodeDescribeOutput`. Removed in the next minor. */
+export type PanacodeDescribeOutput = ExperimentalPanacodeDescribeOutput
+
+/** @deprecated Use `ExperimentalPanacodeDescribeOperation`. Removed in the next minor. */
+export type PanacodeDescribeOperation<E = never> = ExperimentalPanacodeDescribeOperation<E>
+
+/** @deprecated Use `ExperimentalPanacodeStatusInput`. Removed in the next minor. */
+export type PanacodeStatusInput = ExperimentalPanacodeStatusInput
+
+/** @deprecated Use `ExperimentalPanacodeStatusOutput`. Removed in the next minor. */
+export type PanacodeStatusOutput = ExperimentalPanacodeStatusOutput
+
+/** @deprecated Use `ExperimentalPanacodeStatusOperation`. Removed in the next minor. */
+export type PanacodeStatusOperation<E = never> = ExperimentalPanacodeStatusOperation<E>
+
+/** @deprecated Use `ExperimentalPanacodeResourceInput`. Removed in the next minor. */
+export type PanacodeResourceInput = ExperimentalPanacodeResourceInput
+
+/** @deprecated Use `ExperimentalPanacodeResourceOutput`. Removed in the next minor. */
+export type PanacodeResourceOutput = ExperimentalPanacodeResourceOutput
+
+/** @deprecated Use `ExperimentalPanacodeResourceOperation`. Removed in the next minor. */
+export type PanacodeResourceOperation<E = never> = ExperimentalPanacodeResourceOperation<E>
+
+/** @deprecated Use `ExperimentalPanacodePrepareInput`. Removed in the next minor. */
+export type PanacodePrepareInput = ExperimentalPanacodePrepareInput
+
+/** @deprecated Use `ExperimentalPanacodePrepareOutput`. Removed in the next minor. */
+export type PanacodePrepareOutput = ExperimentalPanacodePrepareOutput
+
+/** @deprecated Use `ExperimentalPanacodePrepareOperation`. Removed in the next minor. */
+export type PanacodePrepareOperation<E = never> = ExperimentalPanacodePrepareOperation<E>
+
+/** @deprecated Use `ExperimentalPanacodeEnableInput`. Removed in the next minor. */
+export type PanacodeEnableInput = ExperimentalPanacodeEnableInput
+
+/** @deprecated Use `ExperimentalPanacodeEnableOutput`. Removed in the next minor. */
+export type PanacodeEnableOutput = ExperimentalPanacodeEnableOutput
+
+/** @deprecated Use `ExperimentalPanacodeEnableOperation`. Removed in the next minor. */
+export type PanacodeEnableOperation<E = never> = ExperimentalPanacodeEnableOperation<E>
+
+/** @deprecated Use `ExperimentalPanacodeDisableInput`. Removed in the next minor. */
+export type PanacodeDisableInput = ExperimentalPanacodeDisableInput
+
+/** @deprecated Use `ExperimentalPanacodeDisableOutput`. Removed in the next minor. */
+export type PanacodeDisableOutput = ExperimentalPanacodeDisableOutput
+
+/** @deprecated Use `ExperimentalPanacodeDisableOperation`. Removed in the next minor. */
+export type PanacodeDisableOperation<E = never> = ExperimentalPanacodeDisableOperation<E>
+
+/** @deprecated Use `ExperimentalPanacodeRollbackInput`. Removed in the next minor. */
+export type PanacodeRollbackInput = ExperimentalPanacodeRollbackInput
+
+/** @deprecated Use `ExperimentalPanacodeRollbackOutput`. Removed in the next minor. */
+export type PanacodeRollbackOutput = ExperimentalPanacodeRollbackOutput
+
+/** @deprecated Use `ExperimentalPanacodeRollbackOperation`. Removed in the next minor. */
+export type PanacodeRollbackOperation<E = never> = ExperimentalPanacodeRollbackOperation<E>
+
 /** @deprecated Use `ExperimentalMigrationV1StatusOutput`. Removed in the next minor. */
 export type MigrationV1StatusOutput = ExperimentalMigrationV1StatusOutput
 
@@ -3043,6 +3389,9 @@ export type GenerateApi<E = never> = ExperimentalGenerateApi<E>
 /** @deprecated Use `ExperimentalVoiceApi`. Removed in the next minor. */
 export type VoiceApi<E = never> = ExperimentalVoiceApi<E>
 
+/** @deprecated Use `ExperimentalPanacodeApi`. Removed in the next minor. */
+export type PanacodeApi<E = never> = ExperimentalPanacodeApi<E>
+
 /** @deprecated Use `ExperimentalMigrationApi`. Removed in the next minor. */
 export type MigrationApi<E = never> = ExperimentalMigrationApi<E>
 
@@ -3062,6 +3411,7 @@ export interface AppApi<E = never> {
     readonly integration: ExperimentalIntegrationApi<E>
     readonly mcp: ExperimentalMcpApi<E>
     readonly file: ExperimentalFileApi<E>
+    readonly panacode: ExperimentalPanacodeApi<E>
     readonly migration: ExperimentalMigrationApi<E>
     readonly usage: ExperimentalUsageApi<E>
     readonly config: ExperimentalConfigApi<E>
@@ -3108,6 +3458,48 @@ export interface AppApi<E = never> {
 
     /** @deprecated Use `client.experimental.voice.session`. Removed in the next minor. */
     readonly session: ExperimentalVoiceSessionOperation<E>
+  }
+
+  /** @deprecated Use `client.experimental.panacode`. Removed in the next minor. */
+  readonly panacode: {
+    /** @deprecated Use `client.experimental.panacode.automationBudget`. Removed in the next minor. */
+    readonly automationBudget: ExperimentalPanacodeAutomationBudgetOperation<E>
+
+    /** @deprecated Use `client.experimental.panacode.setAutomationBudget`. Removed in the next minor. */
+    readonly setAutomationBudget: ExperimentalPanacodeSetAutomationBudgetOperation<E>
+
+    /** @deprecated Use `client.experimental.panacode.datadogSetup`. Removed in the next minor. */
+    readonly datadogSetup: ExperimentalPanacodeDatadogSetupOperation<E>
+
+    /** @deprecated Use `client.experimental.panacode.setDatadogSite`. Removed in the next minor. */
+    readonly setDatadogSite: ExperimentalPanacodeSetDatadogSiteOperation<E>
+
+    /** @deprecated Use `client.experimental.panacode.list`. Removed in the next minor. */
+    readonly list: ExperimentalPanacodeListOperation<E>
+
+    /** @deprecated Use `client.experimental.panacode.search`. Removed in the next minor. */
+    readonly search: ExperimentalPanacodeSearchOperation<E>
+
+    /** @deprecated Use `client.experimental.panacode.describe`. Removed in the next minor. */
+    readonly describe: ExperimentalPanacodeDescribeOperation<E>
+
+    /** @deprecated Use `client.experimental.panacode.status`. Removed in the next minor. */
+    readonly status: ExperimentalPanacodeStatusOperation<E>
+
+    /** @deprecated Use `client.experimental.panacode.resource`. Removed in the next minor. */
+    readonly resource: ExperimentalPanacodeResourceOperation<E>
+
+    /** @deprecated Use `client.experimental.panacode.prepare`. Removed in the next minor. */
+    readonly prepare: ExperimentalPanacodePrepareOperation<E>
+
+    /** @deprecated Use `client.experimental.panacode.enable`. Removed in the next minor. */
+    readonly enable: ExperimentalPanacodeEnableOperation<E>
+
+    /** @deprecated Use `client.experimental.panacode.disable`. Removed in the next minor. */
+    readonly disable: ExperimentalPanacodeDisableOperation<E>
+
+    /** @deprecated Use `client.experimental.panacode.rollback`. Removed in the next minor. */
+    readonly rollback: ExperimentalPanacodeRollbackOperation<E>
   }
 
   /** @deprecated Use `client.experimental.migration`. Removed in the next minor. */

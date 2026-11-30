@@ -1,9 +1,11 @@
 export * as SessionGenerate from "./generate.js"
 
 import type { FileSystem } from "../filesystem.js"
-import { LLMClient, Message, type AIError } from "@opencode/ai/effect"
-import { Effect } from "effect"
+import { LLMClient, Message, SystemPart, type AIError, type Usage } from "@opencode/ai/effect"
+import { Effect, Exit } from "effect"
 import { Bus } from "../bus.js"
+import { Flag } from "../flag.js"
+import { PanacodeAutomationBudget } from "../panacode/automation-budget.js"
 import { Database } from "../database/database.js"
 import { Instance } from "../instance/service.js"
 import { Plugin } from "../plugin/service.js"
@@ -23,6 +25,7 @@ export type Error =
   | Instructions.InitializationBlocked
   | SessionRunnerModel.Error
   | AIError
+  | PanacodeAutomationBudget.Rejected
   | FileSystem.DirectoryNotFoundError
 
 export type Result = SessionUsage.Recorded & { readonly text: string }
@@ -34,6 +37,8 @@ export type Result = SessionUsage.Recorded & { readonly text: string }
 export const generate = Effect.fn("SessionGenerate.generate")(function* (input: {
   session: SessionSchema.Info
   prompt: string
+  automationTask?: PanacodeAutomationBudget.Task
+  isolatedSystem?: string
 }) {
   const instances = yield* Instance.Service
   const database = yield* Database.Service
@@ -45,23 +50,28 @@ export const generate = Effect.fn("SessionGenerate.generate")(function* (input: 
     const context = yield* SessionContext.Service
     const selection = yield* context.select(input.session.id)
     const model = yield* context.resolveModel(selection.session, { kind: "generate", agent: selection.agent.id })
-    const history = yield* SessionHistory.preview(database.db, selection.session.id, selection.instructions, model.ref)
-    const transcript = SessionModelRequest.baseTranscript({
-      agent: selection.agent.info,
-      model,
-      tools: selection.tools,
-      initial: history.initial,
-      messages: history.messages,
-    })
+    const history =
+      input.isolatedSystem === undefined
+        ? yield* SessionHistory.preview(database.db, selection.session.id, selection.instructions, model.ref)
+        : undefined
+    const transcript = history
+      ? SessionModelRequest.baseTranscript({
+          agent: selection.agent.info,
+          model,
+          tools: selection.tools,
+          initial: history.initial,
+          messages: history.messages,
+        })
+      : { system: [SystemPart.make(input.isolatedSystem ?? "")], messages: [] }
     const prepared = yield* context.request.generate({
       session: selection.session,
       agent: selection.agent.id,
       model,
-      tools: selection.tools,
+      tools: history ? selection.tools : undefined,
       system: transcript.system,
       messages: [
         ...transcript.messages,
-        ...(history.instructionUpdate ? [Message.system(history.instructionUpdate)] : []),
+        ...(history?.instructionUpdate ? [Message.system(history.instructionUpdate)] : []),
         Message.user(input.prompt),
       ],
     })
@@ -70,7 +80,38 @@ export const generate = Effect.fn("SessionGenerate.generate")(function* (input: 
       providerID: model.ref.providerID,
       modelID: model.ref.id,
     })
-    const response = yield* llm.generate(prepared.request, prepared.options).pipe(ModelRetry.retry)
+    const flags = yield* Flag.Service
+    const budget = PanacodeAutomationBudget.make(database.db)
+    const request = llm.generate(prepared.request, prepared.options)
+    const send = Effect.gen(function* () {
+      let usage: Usage | undefined
+      const metered = yield* budget.meter(
+        {
+          sessionID: selection.session.id,
+          kind: "generation",
+          task: input.automationTask,
+          model,
+          maxTokens: prepared.request.maxTokens,
+        },
+        request.pipe(
+          Effect.tap((response) =>
+            Effect.sync(() => {
+              usage = response.usage
+            }),
+          ),
+        ),
+        () => usage,
+      )
+      if (Exit.isFailure(metered.outcome)) return yield* Effect.failCause(metered.outcome.cause)
+      return metered.outcome.value
+    })
+    const response = yield* input.automationTask !== undefined || (yield* flags.enabled("panacode_automation_budget"))
+      ? send.pipe(
+          Effect.catchTag("PanacodeAutomationBudget.Rejected", (error) => Effect.succeed(error)),
+          ModelRetry.retry,
+        )
+      : request.pipe(ModelRetry.retry)
+    if (response instanceof PanacodeAutomationBudget.Rejected) return yield* response
     const usage = SessionUsage.record(response.usage, model.cost)
     yield* bus.publish(SessionEvent.UsageRecorded, { sessionID: selection.session.id, source: "generate", ...usage })
     return { text: response.text, ...usage }

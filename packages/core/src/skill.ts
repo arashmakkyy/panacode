@@ -37,8 +37,11 @@ export const uri = (id: string, file?: string) => (file ? `skill://${id}/${file}
 
 export const isUri = (value: string) => value.startsWith("skill://")
 
-export const toModelOutput = (skill: Info, files: ReadonlyArray<string>) => {
-  const directory = isUri(skill.path) ? uri(skill.id) : path.dirname(skill.path)
+export const toModelOutput = (
+  skill: Info,
+  files: ReadonlyArray<string>,
+  directory = isUri(skill.path) ? uri(skill.id) : path.dirname(skill.path),
+) => {
   return [
     `<skill_content name="${skill.name}">`,
     `# Skill: ${skill.name}`,

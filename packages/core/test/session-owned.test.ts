@@ -50,6 +50,7 @@ const it = testEffect(
       SessionStore.node,
       SessionInbox.node,
       FSUtil.node,
+      Global.node,
     ]),
     {
       replacements: [Bus.node.replace(Bus.configured({ persist: true })), Global.node.replace(tempGlobalLayer)],
@@ -148,7 +149,8 @@ const setup = Effect.fnUntraced(function* (options?: {
     // This fixture supplies only the instance services exercised by Session.
     provide: (session) => Effect.provide(servicesFor(session.location) as Layer.Layer<Instance.Services>),
   })
-  const sessions = yield* Session.make().pipe(
+  const global = yield* Global.Service
+  const sessions = yield* Session.make(global.data).pipe(
     Effect.satisfiesServicesType<
       | Bus.Service
       | Database.Service
@@ -746,7 +748,9 @@ describe("SessionPrompt preparation", () => {
     Effect.gen(function* () {
       const fixture = yield* setup()
       const input = { text: "Original", files: [{ uri: new URL("./session-owned.test.ts", import.meta.url).href }] }
+      const global = yield* Global.Service
       const request = {
+        data: global.data,
         session: yield* fixture.sessions.forSession(sessionID).get(),
         messageID: SessionMessage.ID.create(),
         input,
