@@ -1,6 +1,8 @@
 export * as SessionContext from "./context.js"
 
 import { Model } from "../model.js"
+import { Flag } from "../flag.js"
+import { PanacodeAgentPolicy } from "../panacode/agent-policy.js"
 import { Permission } from "../permission.js"
 import { Context, Effect, Layer } from "effect"
 import { Agent } from "../agent.js"
@@ -76,6 +78,7 @@ const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
     const agents = yield* Agent.Service
+    const flags = yield* Flag.Service
     const builtins = yield* InstructionBuiltIns.Service
     const model = yield* Model.Service
     const db = (yield* Database.Service).db
@@ -143,7 +146,10 @@ const layer = Layer.effect(
       const agent = yield* agents.select(session.agent)
       if (!agent.info) return yield* new AgentNotFoundError({ sessionID: session.id, agent: session.agent ?? agent.id })
       // Session permissions narrow discovery the same way they narrow the tool snapshot.
-      const permissions = Permission.merge(agent.info.permissions, session.permissions ?? [])
+      const configured = Permission.merge(agent.info.permissions, session.permissions ?? [])
+      const permissions = (yield* flags.enabled("panacode_agent_profiles"))
+        ? PanacodeAgentPolicy.narrow(agent.id, configured)
+        : configured
       const loaded = yield* Effect.all(
         {
           tools: registry.snapshot(permissions),
@@ -231,5 +237,6 @@ export const node = makeLocationNode({
     SessionStore.node,
     SkillInstructions.node,
     Tool.node,
+    Flag.node,
   ],
 })

@@ -1,9 +1,11 @@
 export * as SessionTitle from "./title.js"
 
 import { isDeepStrictEqual } from "node:util"
-import { LLMClient, LLMEvent, Message, SystemPart } from "@opencode/ai/effect"
+import { LLMClient, LLMEvent, Message, SystemPart, type Usage } from "@opencode/ai/effect"
 import type { Agent } from "@opencode/schema/agent"
-import { Context, DateTime, Effect, Layer, Stream } from "effect"
+import { Context, DateTime, Effect, Exit, Layer, Stream } from "effect"
+import { Flag } from "../flag.js"
+import { PanacodeAutomationBudget } from "../panacode/automation-budget.js"
 import { Database } from "../database/database.js"
 import { Bus } from "../bus.js"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
@@ -49,6 +51,8 @@ export const layer = Layer.effect(
     const context = yield* SessionContext.Service
     const store = yield* SessionStore.Service
     const db = (yield* Database.Service).db
+    const flags = yield* Flag.Service
+    const budget = PanacodeAutomationBudget.make(db)
 
     const attempt = Effect.fn("SessionTitle.attempt")(function* (input: {
       readonly session: SessionSchema.Info
@@ -60,6 +64,7 @@ export const layer = Layer.effect(
       const commentary = new Set<string>()
       let failed = false
       let usage: SessionUsage.Recorded | undefined
+      let providerUsage: Usage | undefined
       const recordUsage = Effect.suspend(() =>
         usage
           ? bus.publish(SessionEvent.UsageRecorded, {
@@ -78,7 +83,7 @@ export const layer = Layer.effect(
       })
       if (prepared.event.result !== undefined) return prepared.event.result
       const metadataKey = prepared.request.model.route.providerMetadataKey ?? prepared.request.model.provider
-      yield* llm.stream(prepared.request, prepared.options).pipe(
+      const generate = llm.stream(prepared.request, prepared.options).pipe(
         Stream.runForEach((event) => {
           // Responses can classify a text block only when it ends; filter after the stream completes.
           if (LLMEvent.is.textStart(event) || LLMEvent.is.textDelta(event) || LLMEvent.is.textEnd(event)) {
@@ -88,6 +93,7 @@ export const layer = Layer.effect(
           }
           if (LLMEvent.is.textDelta(event)) chunks.push({ id: event.id, text: event.text })
           if (LLMEvent.is.stepFinish(event)) {
+            providerUsage = event.usage
             const step = SessionUsage.record(event.usage, input.model.cost)
             usage = usage ? SessionUsage.add(usage, step) : step
           }
@@ -100,6 +106,17 @@ export const layer = Layer.effect(
         ),
         Effect.onInterrupt(() => recordUsage.pipe(Effect.asVoid)),
       )
+      if (yield* flags.enabled("panacode_automation_budget")) {
+        const metered = yield* budget
+          .meter(
+            { sessionID: input.session.id, kind: "title", model: input.model, maxTokens: prepared.request.maxTokens },
+            generate,
+            () => providerUsage,
+          )
+          .pipe(Effect.catchTag("PanacodeAutomationBudget.Rejected", () => Effect.succeed(undefined)))
+        if (!metered) return
+        if (Exit.isFailure(metered.outcome)) return yield* Effect.failCause(metered.outcome.cause)
+      } else yield* generate
       yield* recordUsage
       if (failed) return
       return chunks
@@ -168,5 +185,5 @@ export const layer = Layer.effect(
 export const node = makeLocationNode({
   service: Service,
   layer,
-  deps: [Bus.node, llmClient, SessionContext.node, SessionStore.node, Database.node],
+  deps: [Bus.node, llmClient, SessionContext.node, SessionStore.node, Database.node, Flag.node],
 })

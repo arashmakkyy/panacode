@@ -1,0 +1,364 @@
+[
+  {
+    "plugin": "axiom",
+    "repository": "https://github.com/axiomhq/skills",
+    "commit": "bd3d648821b12ccbf7d0c74aecbf504cead1bfad",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      ".grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "base44",
+    "repository": "https://github.com/base44/skills",
+    "commit": "0d3b72a76e91d920f4a151b68dd224510ca5dc14",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      ".claude-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "browser-use",
+    "repository": "https://github.com/browser-use/plugins",
+    "commit": "264716fe9f4e24557e20d27ec6debef34d7387f1",
+    "delivery": "pinned-upstream",
+    "noticeFiles": [],
+    "declaredLicenses": {
+      "grok/.grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "calcom",
+    "repository": "https://github.com/xai-org/plugin-marketplace",
+    "commit": "ed02ed210735cae82055cc7a98f70720159d9ca9",
+    "delivery": "pinned-upstream",
+    "noticeFiles": [],
+    "declaredLicenses": {
+      "external_plugins/calcom/.grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "chrome-devtools",
+    "repository": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+    "commit": "8dd516e3de26ee159a51dae2f3ed58db92ced72a",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      "package.json": "Apache-2.0",
+      "plugin.json": "Apache-2.0"
+    }
+  },
+  {
+    "plugin": "clerk",
+    "repository": "https://github.com/clerk/skills",
+    "commit": "a02dbd2a933b8929525129a6cb9dcf6ed66d0adf",
+    "delivery": "pinned-upstream",
+    "noticeFiles": [],
+    "declaredLicenses": {
+      "plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "cloudflare",
+    "repository": "https://github.com/cloudflare/skills",
+    "commit": "1f2cd0a19588e2c6197c91dd7c71729df1fb6156",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      "plugin.json": "Apache-2.0"
+    }
+  },
+  {
+    "plugin": "datadog",
+    "repository": "https://github.com/datadog-labs/grok-plugin",
+    "commit": "083b4783095520f562534956578c8826613292a9",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE", "NOTICE"],
+    "declaredLicenses": {
+      ".grok-plugin/plugin.json": "Apache-2.0"
+    }
+  },
+  {
+    "plugin": "exa",
+    "repository": "https://github.com/exa-labs/exa-grok-plugin",
+    "commit": "879fae0c814765c43f39ea8f56aae1d44e9d9bc8",
+    "delivery": "pinned-upstream",
+    "noticeFiles": [],
+    "declaredLicenses": {
+      ".grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "expo",
+    "repository": "https://github.com/expo/skills",
+    "commit": "8f2b6c0c65533e695243aa401eaa1cb6f1fe86c2",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE", "plugins/expo/LICENSE"],
+    "declaredLicenses": {
+      "plugins/expo/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "figma",
+    "repository": "https://github.com/figma/mcp-server-guide",
+    "commit": "5e4790847aedd4312fff65a11f7695c9c9382be0",
+    "delivery": "pinned-upstream",
+    "noticeFiles": [],
+    "declaredLicenses": {}
+  },
+  {
+    "plugin": "firecrawl",
+    "repository": "https://github.com/firecrawl/firecrawl-grok-plugin",
+    "commit": "a6af1882b1839d57d46ef20f5d3c54a10f3ec448",
+    "delivery": "pinned-upstream",
+    "noticeFiles": [],
+    "declaredLicenses": {
+      ".grok-plugin/plugin.json": "AGPL-3.0"
+    }
+  },
+  {
+    "plugin": "helena",
+    "repository": "https://github.com/EnrichLabsAI/helena-grok-plugin",
+    "commit": "9b71516e006144d323f138f1785f55123ec51931",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      ".grok-plugin/plugin.json": "Apache-2.0"
+    }
+  },
+  {
+    "plugin": "html-css-to-image",
+    "repository": "https://github.com/htmlcsstoimage/agent-plugins",
+    "commit": "031616b48d603559038cbe042f73351b8b063df4",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      "plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "modern-web-guidance",
+    "repository": "https://github.com/GoogleChrome/modern-web-guidance",
+    "commit": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      "package.json": "Apache-2.0",
+      "plugin.json": "Apache-2.0"
+    }
+  },
+  {
+    "plugin": "mongodb",
+    "repository": "https://github.com/mongodb/agent-skills",
+    "commit": "47cc46148f53145eb9b880d2bf1aa89bc9097818",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      "plugins/mongodb/.grok-plugin/plugin.json": "Apache-2.0"
+    }
+  },
+  {
+    "plugin": "mongodb-atlas",
+    "repository": "https://github.com/mongodb/agent-skills",
+    "commit": "47cc46148f53145eb9b880d2bf1aa89bc9097818",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      "plugins/mongodb-atlas/.grok-plugin/plugin.json": "Apache-2.0"
+    }
+  },
+  {
+    "plugin": "neon",
+    "repository": "https://github.com/xai-org/plugin-marketplace",
+    "commit": "ed02ed210735cae82055cc7a98f70720159d9ca9",
+    "delivery": "pinned-upstream",
+    "noticeFiles": [],
+    "declaredLicenses": {
+      "external_plugins/neon/.grok-plugin/plugin.json": "Apache-2.0"
+    }
+  },
+  {
+    "plugin": "netlify",
+    "repository": "https://github.com/netlify/context-and-tools",
+    "commit": "759b1c8d0745e2ef4cccc347bb487bdd75e3cf6f",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      "package.json": "MIT"
+    }
+  },
+  {
+    "plugin": "octen",
+    "repository": "https://github.com/Octen-Team/octen-grok-plugin",
+    "commit": "6210e412232ac96c59872d37711d23015e5f5358",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      ".grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "omneky",
+    "repository": "https://github.com/xai-org/plugin-marketplace",
+    "commit": "ed02ed210735cae82055cc7a98f70720159d9ca9",
+    "delivery": "pinned-upstream",
+    "noticeFiles": [],
+    "declaredLicenses": {
+      "external_plugins/omneky/.grok-plugin/plugin.json": "Proprietary"
+    }
+  },
+  {
+    "plugin": "pi-security",
+    "repository": "https://github.com/pi-sloane/grok-plugin",
+    "commit": "dcf8dc9fcc2b54866866d2d07b1e85a3bda05d85",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      "plugins/pi-security/.grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "pstack",
+    "repository": "https://github.com/cursor/plugins",
+    "commit": "aaeb0ea3a0584995aa8f55ce44c6c5259414b896",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["pstack/LICENSE"],
+    "declaredLicenses": {
+      "pstack/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "quo",
+    "repository": "https://github.com/OpenPhone/quo-grok-plugin",
+    "commit": "04abd6ef9cd98ffba2105bb7437c13623c26a675",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      ".grok-plugin/plugin.json": "Apache-2.0"
+    }
+  },
+  {
+    "plugin": "railway",
+    "repository": "https://github.com/railwayapp/railway-skills",
+    "commit": "29b37e471cfd9530de411d79b3b2d1e28d955d05",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      "plugins/railway/.grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "sentry",
+    "repository": "https://github.com/getsentry/plugin-grok",
+    "commit": "3b4ec482aa94a964b210d004c817bdce15cda8f7",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      ".grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "skyvern",
+    "repository": "https://github.com/Skyvern-AI/skyvern-grok-plugin",
+    "commit": "6fae60f5476857b8e3796bd253854809851ebc3b",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      ".grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "stripe",
+    "repository": "https://github.com/stripe/ai",
+    "commit": "d4b19a989bf12bdbd4d42de1f9bfd3aec56fd9da",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      "providers/grok/plugin/.grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "supabase",
+    "repository": "https://github.com/supabase-community/supabase-plugin",
+    "commit": "016bf5b36670f7ad189ca90223513bd10406392d",
+    "delivery": "pinned-upstream",
+    "noticeFiles": [],
+    "declaredLicenses": {
+      ".grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "superpowers",
+    "repository": "https://github.com/obra/superpowers",
+    "commit": "22f0b463e7a5e579904dd6211a520321035526f7",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      ".claude-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "tavily",
+    "repository": "https://github.com/tavily-ai/skills",
+    "commit": "ec39437f3b4abe9b3ae52604f2c95cb852927ce6",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      ".grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "tinyfish",
+    "repository": "https://github.com/tinyfish-io/tinyfish-web-agent-integrations",
+    "commit": "576b285dddc33b56fd11ce304570645735500660",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE", "grok/LICENSE"],
+    "declaredLicenses": {
+      "grok/.grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "unity",
+    "repository": "https://github.com/Unity-Technologies/unity-agent-plugin",
+    "commit": "c944ec9e9cdb94e4ae7495a009d2ea0998f8e9af",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE.md"],
+    "declaredLicenses": {
+      ".claude-plugin/plugin.json": "LicenseRef-Unity-Companion-License"
+    }
+  },
+  {
+    "plugin": "vercel",
+    "repository": "https://github.com/vercel/vercel-plugin",
+    "commit": "8b2c4a6491fd388f63f5ec84e8a9e78def592e4f",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      ".claude-plugin/plugin.json": "Apache-2.0",
+      "package.json": "Apache-2.0"
+    }
+  },
+  {
+    "plugin": "videogen",
+    "repository": "https://github.com/xai-org/plugin-marketplace",
+    "commit": "ed02ed210735cae82055cc7a98f70720159d9ca9",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["external_plugins/videogen/LICENSE"],
+    "declaredLicenses": {
+      "external_plugins/videogen/.grok-plugin/plugin.json": "MIT"
+    }
+  },
+  {
+    "plugin": "wix",
+    "repository": "https://github.com/wix/skills",
+    "commit": "4938f2bc2211f44213e0021303f4d7de6a7ada7b",
+    "delivery": "pinned-upstream",
+    "noticeFiles": ["LICENSE"],
+    "declaredLicenses": {
+      "package.json": "MIT",
+      "plugin.json": "MIT"
+    }
+  }
+]

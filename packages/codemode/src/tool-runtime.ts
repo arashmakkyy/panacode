@@ -228,12 +228,22 @@ const brevityBoost = 0.5
 /** A query word of 4+ letters also matches longer words it starts with, at this weight: `term` → `terminal`. */
 const prefixWeight = 0.3
 
+export const normalizeSearchText = (text: string) =>
+  text
+    .normalize("NFKC")
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[\u064b-\u065f\u0670]/g, "")
+    .replace(/[\u200c\u200d]/g, " ")
+    .replace(/\s+/gu, " ")
+    .trim()
+
 /** Words split at case changes and non-alphanumerics: `listUserGroups` → list, user, groups. */
 const splitWords = (text: string): Array<string> =>
-  text
+  normalizeSearchText(text)
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
     .toLowerCase()
-    .split(/[^a-z0-9]+/)
+    .split(/[^\p{L}\p{N}]+/u)
     .filter((word) => word.length > 0)
 
 /** Plural endings only, applied the same everywhere: `settings` → `setting`, `statuses` → `status`, `vms` → `vm`. */
@@ -427,6 +437,29 @@ const rank = (
         right.score - left.score || compareText(left.entry.description.path, right.entry.description.path),
     )
     .map(({ entry }) => entry)
+}
+
+/** Search paths, names and descriptions with Code Mode's existing ranker. */
+export function createTextSearch<Item>(
+  items: readonly Item[],
+  fields: (item: Item) => { id: string; name: string; description?: string; tags?: readonly string[] },
+) {
+  const index: SearchEntry[] = items.map((item, position) => {
+    const entry = fields(item)
+    return {
+      description: { path: entry.id, description: entry.description ?? "", signature: "" },
+      position,
+      nameLength: splitWords(entry.name).length,
+      text: () => ({
+        name: [entry.name],
+        description: entry.description ? [entry.description] : [],
+        namespace: entry.tags ?? [],
+        namespaceDescription: [],
+        parameters: [],
+      }),
+    }
+  })
+  return (query: string) => rank(index, query, index).map((entry) => items[entry.position]!)
 }
 
 const makeSearchTool = (searchIndex: ReadonlyArray<SearchEntry>): Tool => ({

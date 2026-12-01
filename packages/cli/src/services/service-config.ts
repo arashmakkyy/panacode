@@ -1,3 +1,4 @@
+import { ProductIdentity } from "@opencode/util/product-identity"
 import { Global } from "@opencode/util/global"
 import { OPENCODE_CHANNEL, OPENCODE_VERSION } from "../version"
 import { Hash } from "@opencode/util/hash"
@@ -38,8 +39,15 @@ const decodeLegacy = Schema.decodeUnknownOption(
 )
 const decodeRegistration = Schema.decodeUnknownEffect(Schema.fromJsonString(Service.Info))
 
+// Panacode: the Windows release workflow builds the CLI with OPENCODE_CHANNEL=prod (the desktop's release channel), so
+// "prod" is a release channel like "latest". Before this, a prod CLI registered in service-prod.json while Desktop
+// polled service.json, and every packaged Windows launch timed out (panacode-docs/decisions.md D-018).
+export function releaseChannel(channel: string) {
+  return channel === "latest" || channel === "prod" || channel === "dev" || channel === "beta" || channel === "next"
+}
+
 export function filename(channel = OPENCODE_CHANNEL) {
-  if (channel === "latest" || channel === "dev" || channel === "beta" || channel === "next") return "service.json"
+  if (releaseChannel(channel)) return "service.json"
   return `service-${channel.replace(/[^a-zA-Z0-9._-]/g, "-")}.json`
 }
 
@@ -48,15 +56,21 @@ export function defaultPort(channel = OPENCODE_CHANNEL, platform = process.platf
   // Windows hands out 0xC000-0xFFFF for outgoing connections, Hyper-V and WinNAT reserve blocks of that range at boot,
   // and WSL mirrored networking reserves a 4096-port block that usually covers 44620-48715. A reserved port fails as in
   // use while nothing listens on it. Moving into the 0x7000 block, below 32768, avoids all of them and keeps the low
-  // 12 bits: 0xC0DE becomes 0x70DE.
+  // 12 bits: 0xC0AC becomes 0x70AC (28844).
   if (platform === "win32" && port >= 0x8000) return 0x7000 | (port & 0xfff)
   return port
 }
 
+// Panacode: upstream OpenCode's managed service listens on 0xC0DE (49374; 0x70DE = 28894 on Windows). Panacode keeps
+// the same scheme with its own low byte so both apps can run side by side: 0xC0AC (49324) on macOS and Linux, 0x70AC
+// (28844) on Windows. See panacode-docs/decisions.md D-016.
+export const PANACODE_SERVICE_PORT = ProductIdentity.servicePort
+
 function channelPort(channel: string) {
-  if (channel === "latest" || channel === "dev" || channel === "beta" || channel === "next") return 0xc0de
-  if (channel === "local") return 0xc0df
-  return 10_000 + (Number.parseInt(Hash.fast(channel).slice(0, 8), 16) % 50_000)
+  if (releaseChannel(channel)) return PANACODE_SERVICE_PORT
+  if (channel === "local") return PANACODE_SERVICE_PORT + 1
+  // OpenCode derives preview ports from 10000 upwards. Keep the Panacode preview range disjoint.
+  return 6_000 + (Number.parseInt(Hash.fast(channel).slice(0, 8), 16) % 3_000)
 }
 
 export function legacyFilename(channel = OPENCODE_CHANNEL) {
@@ -125,6 +139,9 @@ const paths = Effect.gen(function* () {
     legacyConfigFile: legacy ? path.join(global.config, legacy) : undefined,
     legacyRegistrationFiles: [
       ...(legacy ? [path.join(global.state, legacy)] : []),
+      // Panacode r9/r10 prod CLIs registered here; adopting it lets Desktop find (and replace) such a service still
+      // running in the background instead of failing to bind its port.
+      ...(OPENCODE_CHANNEL === "prod" ? [path.join(global.state, "service-prod.json")] : []),
       ...(name !== "service.json" && OPENCODE_CHANNEL !== "local" ? [path.join(global.state, "service.json")] : []),
     ],
     configFile: path.join(global.config, name),
@@ -218,7 +235,7 @@ export const get = Effect.fn("cli.service-config.get")(function* (key?: string, 
     return JSON.stringify(safe.remote === undefined ? safe : { ...safe, remote: {} }, null, 2)
   }
   const selected = configKey(key)
-  if (selected !== "env" && name !== undefined) throw new Error(`Usage: opencode service get ${selected}`)
+  if (selected !== "env" && name !== undefined) throw new Error(`Usage: panacode service get ${selected}`)
   switch (selected) {
     case "disabled": {
       return String((yield* read()).disabled ?? false)
@@ -250,7 +267,7 @@ export const get = Effect.fn("cli.service-config.get")(function* (key?: string, 
 export const set = Effect.fn("cli.service-config.set")(function* (key: string, value: string, nestedValue?: string) {
   const selected = configKey(key)
   if (selected !== "env" && nestedValue !== undefined)
-    throw new Error(`Usage: opencode service set ${selected} <value>`)
+    throw new Error(`Usage: panacode service set ${selected} <value>`)
   switch (selected) {
     case "disabled": {
       if (value !== "true" && value !== "false") throw new Error("Disabled must be true or false")
@@ -288,7 +305,7 @@ export const set = Effect.fn("cli.service-config.set")(function* (key: string, v
       return
     }
     case "env": {
-      if (nestedValue === undefined) throw new Error("Usage: opencode service set env <key> <value>")
+      if (nestedValue === undefined) throw new Error("Usage: panacode service set env <key> <value>")
       yield* Service.stop(yield* options())
       const existing = yield* read()
       yield* write({ ...existing, env: { ...existing.env, [value]: nestedValue } })
@@ -312,7 +329,7 @@ export const set = Effect.fn("cli.service-config.set")(function* (key: string, v
 
 export const unset = Effect.fn("cli.service-config.unset")(function* (key: string, name?: string) {
   const selected = configKey(key)
-  if (selected !== "env" && name !== undefined) throw new Error(`Usage: opencode service unset ${selected}`)
+  if (selected !== "env" && name !== undefined) throw new Error(`Usage: panacode service unset ${selected}`)
   switch (selected) {
     case "disabled": {
       const { disabled: _disabled, ...next } = yield* read()
@@ -343,7 +360,7 @@ export const unset = Effect.fn("cli.service-config.unset")(function* (key: strin
       return
     }
     case "env": {
-      if (name === undefined) throw new Error("Usage: opencode service unset env <key>")
+      if (name === undefined) throw new Error("Usage: panacode service unset env <key>")
       yield* Service.stop(yield* options())
       const existing = yield* read()
       const { [name]: _removed, ...env } = existing.env ?? {}

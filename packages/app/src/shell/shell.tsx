@@ -5,6 +5,7 @@ import { ResizeHandle } from "@opencode/ui/resize-handle"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { prefersReducedMotion } from "@opencode/ui/motion"
 import { Titlebar } from "@/shell/titlebar/titlebar"
+import { SidebarFrame, WindowFrame } from "@panacode/ui"
 import { usePlatform } from "@/runtime/platform/platform"
 import { ToastRegion } from "@/shell/notifications/toast"
 import { createTipToasts } from "@/tips/model"
@@ -209,8 +210,8 @@ export default function Layout(props: ParentProps) {
   const dragInset = () => windowDragEnabled(platform) && !mobile()
 
   return (
-    <div
-      class="relative bg-v2-background-bg-deep flex-1 min-h-0 min-w-0 flex flex-col select-none [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"
+    <WindowFrame
+      class="relative flex-1 min-h-0 min-w-0 flex flex-col select-none [&_input]:select-text [&_textarea]:select-text [&_[contenteditable]]:select-text"
       style={{
         // Mobile panels only need clearance for their outer border.
         "--shell-inline-inset": mobile() ? "1px" : "8px",
@@ -243,7 +244,7 @@ export default function Layout(props: ParentProps) {
           />
         </Show>
         <Show when={verticalTabs()}>
-          <aside
+          <SidebarFrame
             id="vertical-tabs-sidebar"
             data-slot="vertical-tabs-sidebar"
             data-state={preferences.appearance.sidebarOpen() ? "open" : "closed"}
@@ -297,14 +298,13 @@ export default function Layout(props: ParentProps) {
                 onDraggingChange={setPanelResizing}
               />
             </Show>
-          </aside>
+          </SidebarFrame>
         </Show>
         {/* Size containment collapses percentage-height descendants in WebKit. */}
         <main
           class="flex-1 min-h-0 min-w-0 overflow-x-hidden flex flex-col items-start contain-content"
           style={{
             "padding-top": bottomTitlebar() ? "env(safe-area-inset-top, 0px)" : "0px",
-            // A docked composer touch bar takes over the safe area.
             "padding-bottom":
               bottomTitlebar() || settings.active()
                 ? "0px"
@@ -320,12 +320,9 @@ export default function Layout(props: ParentProps) {
         </main>
         <CollapsedSidebarToggle />
       </div>
-      {/* On touch devices the active composer moves its actions here: the bottom edge, or the top of the keyboard.
-          Last in order, so it stays below a bottom titlebar (also order-last, but earlier in the DOM). */}
-      <div data-slot="composer-touch-bar-mount" class="order-last shrink-0" />
       <PluginSlot at="window.bottom" input={{}} />
       <ToastRegion />
       <UploadToastHost />
-    </div>
+    </WindowFrame>
   )
 }

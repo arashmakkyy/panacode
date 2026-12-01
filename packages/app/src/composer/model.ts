@@ -587,6 +587,17 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
       onSelect: () => controller.attach(),
     },
     {
+      id: "prompt.submit",
+      title: language.t("command.prompt.submit"),
+      category: language.t("command.category.session"),
+      hidden: true,
+      disabled: !available() || blank(),
+      onSelect: () => {
+        if (!available() || blank()) return
+        void submission.submit(new Event("submit"))
+      },
+    },
+    {
       id: "prompt.mode.toggle",
       title: language.t("command.prompt.mode.toggle"),
       category: language.t("command.category.session"),

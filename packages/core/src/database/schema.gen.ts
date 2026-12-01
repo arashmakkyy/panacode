@@ -5,6 +5,83 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
   up(tx) {
     return Effect.gen(function* () {
       yield* tx.run(`
+        CREATE TABLE \`panacode_budget_attempt\` (
+          \`id\` text PRIMARY KEY,
+          \`owner_session_id\` text NOT NULL,
+          \`session_id\` text NOT NULL,
+          \`job_id\` text,
+          \`task\` text,
+          \`task_key\` text,
+          \`kind\` text NOT NULL,
+          \`model\` text NOT NULL,
+          \`state\` text NOT NULL,
+          \`tokens_reserved\` integer,
+          \`usd_nanos_reserved\` integer,
+          \`tokens\` integer,
+          \`usd_nanos\` integer,
+          \`process_id\` text NOT NULL,
+          \`step_pending\` integer NOT NULL,
+          \`time_created\` integer NOT NULL,
+          CONSTRAINT \`fk_panacode_budget_attempt_owner_session_id_session_v2_id_fk\` FOREIGN KEY (\`owner_session_id\`) REFERENCES \`session_v2\`(\`id\`) ON DELETE CASCADE
+        );
+      `)
+      yield* tx.run(`
+        CREATE TABLE \`panacode_budget\` (
+          \`session_id\` text PRIMARY KEY,
+          \`calls\` integer,
+          \`tokens\` integer,
+          \`usd_nanos\` integer,
+          CONSTRAINT \`fk_panacode_budget_session_id_session_v2_id_fk\` FOREIGN KEY (\`session_id\`) REFERENCES \`session_v2\`(\`id\`) ON DELETE CASCADE
+        );
+      `)
+      yield* tx.run(`
+        CREATE TABLE \`panacode_memory_cursor\` (
+          \`scope\` text NOT NULL,
+          \`session_id\` text NOT NULL,
+          \`lane\` text NOT NULL,
+          \`seq\` integer NOT NULL,
+          CONSTRAINT \`panacode_memory_cursor_pk\` PRIMARY KEY(\`scope\`, \`session_id\`, \`lane\`),
+          CONSTRAINT \`fk_panacode_memory_cursor_scope_panacode_memory_scope_id_fk\` FOREIGN KEY (\`scope\`) REFERENCES \`panacode_memory_scope\`(\`id\`) ON DELETE CASCADE,
+          CONSTRAINT \`fk_panacode_memory_cursor_session_id_session_v2_id_fk\` FOREIGN KEY (\`session_id\`) REFERENCES \`session_v2\`(\`id\`) ON DELETE CASCADE
+        );
+      `)
+      yield* tx.run(`
+        CREATE TABLE \`panacode_memory_entry\` (
+          \`scope\` text NOT NULL,
+          \`id\` text NOT NULL,
+          \`session_id\` text NOT NULL,
+          \`mode\` text NOT NULL,
+          \`text\` text NOT NULL,
+          \`status\` text NOT NULL,
+          \`created_at\` integer NOT NULL,
+          CONSTRAINT \`panacode_memory_entry_pk\` PRIMARY KEY(\`scope\`, \`id\`),
+          CONSTRAINT \`fk_panacode_memory_entry_scope_panacode_memory_scope_id_fk\` FOREIGN KEY (\`scope\`) REFERENCES \`panacode_memory_scope\`(\`id\`) ON DELETE CASCADE
+        );
+      `)
+      yield* tx.run(`
+        CREATE TABLE \`panacode_memory_scope\` (
+          \`id\` text PRIMARY KEY,
+          \`enabled\` integer NOT NULL,
+          \`automatic\` text NOT NULL,
+          \`epoch\` text NOT NULL,
+          \`cleared_at\` integer NOT NULL,
+          \`dream_at\` integer DEFAULT 0 NOT NULL
+        );
+      `)
+      yield* tx.run(`
+        CREATE TABLE \`panacode_research\` (
+          \`scope\` text NOT NULL,
+          \`session_id\` text NOT NULL,
+          \`revision\` integer NOT NULL,
+          \`process_id\` text NOT NULL,
+          \`run_id\` text NOT NULL,
+          \`view\` text NOT NULL,
+          \`documents\` text NOT NULL,
+          CONSTRAINT \`panacode_research_pk\` PRIMARY KEY(\`scope\`, \`session_id\`),
+          CONSTRAINT \`fk_panacode_research_session_id_session_v2_id_fk\` FOREIGN KEY (\`session_id\`) REFERENCES \`session_v2\`(\`id\`) ON DELETE CASCADE
+        );
+      `)
+      yield* tx.run(`
         CREATE TABLE \`account_state\` (
           \`id\` integer PRIMARY KEY,
           \`active_account_id\` text,
@@ -308,6 +385,15 @@ const schema: Omit<DatabaseMigration.Migration, "id"> = {
           CONSTRAINT \`fk_worktree_project_id_project_id_fk\` FOREIGN KEY (\`project_id\`) REFERENCES \`project\`(\`id\`) ON DELETE CASCADE
         );
       `)
+      yield* tx.run(
+        `CREATE INDEX \`panacode_budget_attempt_owner\` ON \`panacode_budget_attempt\` (\`owner_session_id\`,\`time_created\`,\`id\`);`,
+      )
+      yield* tx.run(
+        `CREATE INDEX \`panacode_budget_attempt_session\` ON \`panacode_budget_attempt\` (\`session_id\`,\`kind\`,\`state\`);`,
+      )
+      yield* tx.run(
+        `CREATE INDEX \`panacode_memory_entry_scope_status\` ON \`panacode_memory_entry\` (\`scope\`,\`status\`,\`created_at\`,\`id\`);`,
+      )
       yield* tx.run(`CREATE UNIQUE INDEX \`event_aggregate_seq_idx\` ON \`event\` (\`aggregate_id\`,\`seq\`);`)
       yield* tx.run(`CREATE INDEX \`event_aggregate_type_seq_idx\` ON \`event\` (\`aggregate_id\`,\`type\`,\`seq\`);`)
       yield* tx.run(`CREATE INDEX \`job_session_idx\` ON \`job\` (\`session_id\`);`)

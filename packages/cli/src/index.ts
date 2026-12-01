@@ -1,10 +1,12 @@
 #!/usr/bin/env bun
 
+import "./product-env-bootstrap"
 import { ensurePluginRuntime } from "@opencode/plugin/runtime"
 import { NodeRuntime, NodeServices } from "@effect/platform-node"
 import { Cause, Effect } from "effect"
 import { defaultTeardown, getErrorReported } from "effect/Runtime"
 import { Commands } from "./commands/commands"
+import type { CatalogHandlers } from "./commands/handlers/capability/catalog"
 import { Runtime } from "./framework/runtime"
 import { Observability } from "@opencode/util/observability"
 import { Updater } from "./services/updater"
@@ -34,12 +36,17 @@ process.env.no_proxy = noProxy
 
 ensurePluginRuntime()
 
-if (process.env.OPENCODE_SSH_ASKPASS_PORT) {
+if (process.env.PANACODE_SSH_ASKPASS_PORT) {
   const { askpass } = await import("./ssh-askpass")
   process.exit(await Effect.runPromise(askpass.pipe(Effect.provide(NodeServices.layer))))
 }
 
 let terminated = false
+
+const catalogHandler = <Key extends keyof typeof CatalogHandlers>(key: Key) => async () => {
+  const { CatalogHandlers } = await import("./commands/handlers/capability/catalog")
+  return { default: CatalogHandlers[key] }
+}
 
 const Handlers = Runtime.handlers(Commands, {
   $: () => import("./commands/handlers/default"),
@@ -60,6 +67,20 @@ const Handlers = Runtime.handlers(Commands, {
     config: () => import("./commands/handlers/debug/config"),
     "heap-dump": () => import("./commands/handlers/debug/heap-dump"),
     paths: () => import("./commands/handlers/debug/paths"),
+  },
+  capability: {
+    list: catalogHandler("list"),
+    search: catalogHandler("search"),
+    show: catalogHandler("show"),
+    status: catalogHandler("status"),
+    prepare: catalogHandler("prepare"),
+    enable: catalogHandler("enable"),
+    disable: catalogHandler("disable"),
+    run: catalogHandler("run"),
+    usage: catalogHandler("usage"),
+    rollback: catalogHandler("rollback"),
+    wait: () => import("./commands/handlers/capability/wait"),
+    datadog: () => import("./commands/handlers/capability/datadog"),
   },
   mcp: {
     list: () => import("./commands/handlers/mcp/list"),
@@ -142,7 +163,7 @@ Effect.gen(function* () {
     LayerNode.compile(LayerNode.group([Global.node, AppProcess.node, Npm.node, EffectFlock.node]), {
       replacements: [
         Global.node.replace(
-          Global.layerWith(process.env.OPENCODE_CONFIG_DIR ? { config: process.env.OPENCODE_CONFIG_DIR } : {}),
+          Global.layerWith(process.env.PANACODE_CONFIG_DIR ? { config: process.env.PANACODE_CONFIG_DIR } : {}),
         ),
       ],
     }),

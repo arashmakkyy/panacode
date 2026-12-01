@@ -296,6 +296,49 @@ export type PermissionSavedID = string
 
 export type CommandInfo = { name: string; description?: string }
 
+export type PanacodeCapabilityDatadogSetup = {
+  site?: "us1" | "us3" | "us5" | "eu" | "ap1" | "ap2" | "uk1"
+  defaultSite: "us1" | "us3" | "us5" | "eu" | "ap1" | "ap2" | "uk1"
+  sites: Array<{ value: "us1" | "us3" | "us5" | "eu" | "ap1" | "ap2" | "uk1"; label: string }>
+  server: string
+}
+
+export type PanacodeCapabilityEntry = {
+  id: string
+  kind: "skill" | "plugin"
+  name: string
+  description?: string
+  source: { repository: string; commit: string }
+  path: string
+  prepared: boolean
+  enabled: boolean
+  userInvocable?: boolean
+  disableModelInvocation?: boolean
+  plugin?: {
+    commands: Array<{ name: string; description?: string }>
+    servers: Array<{
+      id: string
+      name: string
+      transport: "http" | "sse" | "stdio"
+      setup?: "datadog-site" | "settings"
+    }>
+  }
+}
+
+export type PanacodeCapabilityStatus = {
+  sourceCount: number
+  preparedSources: number
+  enabledEntries: number
+  activeRelease?: string
+}
+
+export type PanacodeCapabilityResource =
+  | {
+      kind: "resources"
+      page: { entries: Array<{ path: string; kind: "directory" | "file" }>; total: number; nextOffset?: number }
+    }
+  | { kind: "read"; page: { bytes: string; offset: number; size: number; done: boolean; nextOffset?: number } }
+
 export type RpcOutput = { output?: any }
 
 export type PermissionReply = "once" | "always" | "reject"
@@ -823,6 +866,8 @@ export type PermissionSavedInfo = {
   resource: string
   time: { created: number; updated: number }
 }
+
+export type PanacodeCapabilityPage = { entries: Array<PanacodeCapabilityEntry>; total: number; nextCursor?: string }
 
 export type Pty = {
   id: PtyID
@@ -1921,6 +1966,15 @@ export type SkillUpdated = {
   data: {}
 }
 
+export type PanacodeCapabilityUpdated = {
+  id: EventID
+  created: number
+  metadata?: { [x: string]: any }
+  type: "panacode.capability.updated"
+  location?: LocationRef
+  data: {}
+}
+
 export type PtyExited = {
   id: EventID
   created: number
@@ -2593,6 +2647,13 @@ export type ConfigEntry =
           media_blob?: boolean
           schedules?: boolean
           artifacts?: boolean
+          panacode_agent_profiles?: boolean
+          panacode_automation_budget?: boolean
+          panacode_capabilities?: boolean
+          panacode_goal_workflow?: boolean
+          panacode_memory?: boolean
+          panacode_session_assist?: boolean
+          panacode_research?: boolean
           console_watches?: boolean
           mcp_events?: boolean
           part_rows?: boolean
@@ -2958,6 +3019,7 @@ export type V2Event =
   | CommandUpdated
   | ConfigUpdated
   | SkillUpdated
+  | PanacodeCapabilityUpdated
   | PtyCreated
   | PtyUpdated
   | PtyExited
@@ -3239,6 +3301,24 @@ export const isPermissionNotFoundError = (value: unknown): value is PermissionNo
 export type FileNotFoundError = { readonly _tag: "FileNotFoundError"; readonly path: string; readonly message: string }
 export const isFileNotFoundError = (value: unknown): value is FileNotFoundError =>
   typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "FileNotFoundError"
+
+export type PanacodeCapabilityNotFound = {
+  readonly _tag: "PanacodeCapabilityNotFound"
+  readonly message: string
+  readonly id?: string
+}
+export const isPanacodeCapabilityNotFound = (value: unknown): value is PanacodeCapabilityNotFound =>
+  typeof value === "object" && value !== null && "_tag" in value && value["_tag"] === "PanacodeCapabilityNotFound"
+
+export type PanacodeCapabilityOperationFailed = {
+  readonly _tag: "PanacodeCapabilityOperationFailed"
+  readonly message: string
+}
+export const isPanacodeCapabilityOperationFailed = (value: unknown): value is PanacodeCapabilityOperationFailed =>
+  typeof value === "object" &&
+  value !== null &&
+  "_tag" in value &&
+  value["_tag"] === "PanacodeCapabilityOperationFailed"
 
 export type RpcError = {
   readonly _tag: "RpcError"
@@ -4316,6 +4396,7 @@ export type PermissionReplyInput = {
   readonly sessionID: string
   readonly requestID: string
   readonly decision: "once" | "always" | "reject"
+  readonly scope?: "request" | undefined
   readonly message?: string | undefined
 }
 
@@ -4345,6 +4426,7 @@ export type FileFindInput = {
 export type FileFindOutput = { location: LocationPublicRef; data: Array<FileSystemEntry> }
 
 export type ExperimentalFileWriteInput = {
+  readonly expectedSha256?: string | undefined
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly path: string
   readonly payload: globalThis.Uint8Array
@@ -4373,6 +4455,159 @@ export type CommandListOutput = { location: LocationPublicRef; data: Array<Comma
 export type SkillListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 
 export type SkillListOutput = { location: LocationPublicRef; data: Array<SkillInfo> }
+
+export type ExperimentalPanacodeAutomationBudgetInput = {
+  readonly sessionID: string
+  readonly offset?: number | undefined
+}
+
+export type ExperimentalPanacodeAutomationBudgetOutput = {
+  data: {
+    ownerSessionID: SessionID
+    limits: { calls?: number; tokens?: number; usd?: number }
+    spent: { calls: number; tokens: number; usd: number }
+    held: { calls: number; tokens: number; usd: number }
+    unknownTokens: number
+    unknownUSD: number
+    attempts: Array<{
+      id: string
+      sessionID: SessionID
+      jobID?: string
+      task?: string
+      kind: "subagent" | "title" | "compaction" | "generation"
+      model: string
+      state: "reserved" | "dispatched" | "settled" | "cancelled" | "uncertain" | "interrupted"
+      tokensReserved?: number
+      usdReserved?: number
+      tokens?: number
+      usd?: number
+      timeCreated: number
+    }>
+    nextOffset?: number
+  }
+}["data"]
+
+export type ExperimentalPanacodeSetAutomationBudgetInput = {
+  readonly sessionID: string
+  readonly limits: { readonly calls?: number; readonly tokens?: number; readonly usd?: number }
+}
+
+export type ExperimentalPanacodeSetAutomationBudgetOutput = {
+  data: {
+    ownerSessionID: SessionID
+    limits: { calls?: number; tokens?: number; usd?: number }
+    spent: { calls: number; tokens: number; usd: number }
+    held: { calls: number; tokens: number; usd: number }
+    unknownTokens: number
+    unknownUSD: number
+    attempts: Array<{
+      id: string
+      sessionID: SessionID
+      jobID?: string
+      task?: string
+      kind: "subagent" | "title" | "compaction" | "generation"
+      model: string
+      state: "reserved" | "dispatched" | "settled" | "cancelled" | "uncertain" | "interrupted"
+      tokensReserved?: number
+      usdReserved?: number
+      tokens?: number
+      usd?: number
+      timeCreated: number
+    }>
+    nextOffset?: number
+  }
+}["data"]
+
+export type ExperimentalPanacodeDatadogSetupInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+}
+
+export type ExperimentalPanacodeDatadogSetupOutput = {
+  location: LocationPublicRef
+  data: PanacodeCapabilityDatadogSetup
+}
+
+export type ExperimentalPanacodeSetDatadogSiteInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly site: "us1" | "us3" | "us5" | "eu" | "ap1" | "ap2" | "uk1"
+}
+
+export type ExperimentalPanacodeSetDatadogSiteOutput = {
+  location: LocationPublicRef
+  data: PanacodeCapabilityDatadogSetup
+}
+
+export type ExperimentalPanacodeListInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly kind?: "skill" | "plugin" | undefined
+  readonly cursor?: string | undefined
+  readonly limit?: number | undefined
+}
+
+export type ExperimentalPanacodeListOutput = { location: LocationPublicRef; data: PanacodeCapabilityPage }
+
+export type ExperimentalPanacodeSearchInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly kind?: "skill" | "plugin" | undefined
+  readonly cursor?: string | undefined
+  readonly limit?: number | undefined
+  readonly query: string
+}
+
+export type ExperimentalPanacodeSearchOutput = { location: LocationPublicRef; data: PanacodeCapabilityPage }
+
+export type ExperimentalPanacodeDescribeInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly id: string
+}
+
+export type ExperimentalPanacodeDescribeOutput = { location: LocationPublicRef; data: PanacodeCapabilityEntry }
+
+export type ExperimentalPanacodeStatusInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+}
+
+export type ExperimentalPanacodeStatusOutput = { location: LocationPublicRef; data: PanacodeCapabilityStatus }
+
+export type ExperimentalPanacodeResourceInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly sessionID: string
+  readonly id: string
+  readonly commit?: string | undefined
+  readonly operation: "resources" | "read"
+  readonly path?: string | undefined
+  readonly offset?: number | undefined
+  readonly limit?: number | undefined
+}
+
+export type ExperimentalPanacodeResourceOutput = { data: PanacodeCapabilityResource }["data"]
+
+export type ExperimentalPanacodePrepareInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly id?: string | undefined
+}
+
+export type ExperimentalPanacodePrepareOutput = { location: LocationPublicRef; data: PanacodeCapabilityStatus }
+
+export type ExperimentalPanacodeEnableInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly id: string
+}
+
+export type ExperimentalPanacodeEnableOutput = { location: LocationPublicRef; data: PanacodeCapabilityEntry }
+
+export type ExperimentalPanacodeDisableInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly id: string
+}
+
+export type ExperimentalPanacodeDisableOutput = { location: LocationPublicRef; data: PanacodeCapabilityEntry }
+
+export type ExperimentalPanacodeRollbackInput = {
+  readonly location?: { readonly directory?: string | undefined } | undefined
+}
+
+export type ExperimentalPanacodeRollbackOutput = { location: LocationPublicRef; data: PanacodeCapabilityStatus }
 
 export type RpcCallInput = {
   readonly rpcID: string
@@ -4457,6 +4692,7 @@ export type EventSubscribeInput = {
         | "command.updated"
         | "config.updated"
         | "skill.updated"
+        | "panacode.capability.updated"
         | "pty.created"
         | "pty.updated"
         | "pty.exited"
@@ -5044,6 +5280,84 @@ export type FileUnwatchInput = ExperimentalFileUnwatchInput
 
 /** @deprecated Use `ExperimentalFileUnwatchOutput`. Removed in the next minor. */
 export type FileUnwatchOutput = ExperimentalFileUnwatchOutput
+
+/** @deprecated Use `ExperimentalPanacodeAutomationBudgetInput`. Removed in the next minor. */
+export type PanacodeAutomationBudgetInput = ExperimentalPanacodeAutomationBudgetInput
+
+/** @deprecated Use `ExperimentalPanacodeAutomationBudgetOutput`. Removed in the next minor. */
+export type PanacodeAutomationBudgetOutput = ExperimentalPanacodeAutomationBudgetOutput
+
+/** @deprecated Use `ExperimentalPanacodeSetAutomationBudgetInput`. Removed in the next minor. */
+export type PanacodeSetAutomationBudgetInput = ExperimentalPanacodeSetAutomationBudgetInput
+
+/** @deprecated Use `ExperimentalPanacodeSetAutomationBudgetOutput`. Removed in the next minor. */
+export type PanacodeSetAutomationBudgetOutput = ExperimentalPanacodeSetAutomationBudgetOutput
+
+/** @deprecated Use `ExperimentalPanacodeDatadogSetupInput`. Removed in the next minor. */
+export type PanacodeDatadogSetupInput = ExperimentalPanacodeDatadogSetupInput
+
+/** @deprecated Use `ExperimentalPanacodeDatadogSetupOutput`. Removed in the next minor. */
+export type PanacodeDatadogSetupOutput = ExperimentalPanacodeDatadogSetupOutput
+
+/** @deprecated Use `ExperimentalPanacodeSetDatadogSiteInput`. Removed in the next minor. */
+export type PanacodeSetDatadogSiteInput = ExperimentalPanacodeSetDatadogSiteInput
+
+/** @deprecated Use `ExperimentalPanacodeSetDatadogSiteOutput`. Removed in the next minor. */
+export type PanacodeSetDatadogSiteOutput = ExperimentalPanacodeSetDatadogSiteOutput
+
+/** @deprecated Use `ExperimentalPanacodeListInput`. Removed in the next minor. */
+export type PanacodeListInput = ExperimentalPanacodeListInput
+
+/** @deprecated Use `ExperimentalPanacodeListOutput`. Removed in the next minor. */
+export type PanacodeListOutput = ExperimentalPanacodeListOutput
+
+/** @deprecated Use `ExperimentalPanacodeSearchInput`. Removed in the next minor. */
+export type PanacodeSearchInput = ExperimentalPanacodeSearchInput
+
+/** @deprecated Use `ExperimentalPanacodeSearchOutput`. Removed in the next minor. */
+export type PanacodeSearchOutput = ExperimentalPanacodeSearchOutput
+
+/** @deprecated Use `ExperimentalPanacodeDescribeInput`. Removed in the next minor. */
+export type PanacodeDescribeInput = ExperimentalPanacodeDescribeInput
+
+/** @deprecated Use `ExperimentalPanacodeDescribeOutput`. Removed in the next minor. */
+export type PanacodeDescribeOutput = ExperimentalPanacodeDescribeOutput
+
+/** @deprecated Use `ExperimentalPanacodeStatusInput`. Removed in the next minor. */
+export type PanacodeStatusInput = ExperimentalPanacodeStatusInput
+
+/** @deprecated Use `ExperimentalPanacodeStatusOutput`. Removed in the next minor. */
+export type PanacodeStatusOutput = ExperimentalPanacodeStatusOutput
+
+/** @deprecated Use `ExperimentalPanacodeResourceInput`. Removed in the next minor. */
+export type PanacodeResourceInput = ExperimentalPanacodeResourceInput
+
+/** @deprecated Use `ExperimentalPanacodeResourceOutput`. Removed in the next minor. */
+export type PanacodeResourceOutput = ExperimentalPanacodeResourceOutput
+
+/** @deprecated Use `ExperimentalPanacodePrepareInput`. Removed in the next minor. */
+export type PanacodePrepareInput = ExperimentalPanacodePrepareInput
+
+/** @deprecated Use `ExperimentalPanacodePrepareOutput`. Removed in the next minor. */
+export type PanacodePrepareOutput = ExperimentalPanacodePrepareOutput
+
+/** @deprecated Use `ExperimentalPanacodeEnableInput`. Removed in the next minor. */
+export type PanacodeEnableInput = ExperimentalPanacodeEnableInput
+
+/** @deprecated Use `ExperimentalPanacodeEnableOutput`. Removed in the next minor. */
+export type PanacodeEnableOutput = ExperimentalPanacodeEnableOutput
+
+/** @deprecated Use `ExperimentalPanacodeDisableInput`. Removed in the next minor. */
+export type PanacodeDisableInput = ExperimentalPanacodeDisableInput
+
+/** @deprecated Use `ExperimentalPanacodeDisableOutput`. Removed in the next minor. */
+export type PanacodeDisableOutput = ExperimentalPanacodeDisableOutput
+
+/** @deprecated Use `ExperimentalPanacodeRollbackInput`. Removed in the next minor. */
+export type PanacodeRollbackInput = ExperimentalPanacodeRollbackInput
+
+/** @deprecated Use `ExperimentalPanacodeRollbackOutput`. Removed in the next minor. */
+export type PanacodeRollbackOutput = ExperimentalPanacodeRollbackOutput
 
 /** @deprecated Use `ExperimentalMigrationV1StatusOutput`. Removed in the next minor. */
 export type MigrationV1StatusOutput = ExperimentalMigrationV1StatusOutput

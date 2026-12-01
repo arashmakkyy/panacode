@@ -24,7 +24,7 @@ windows("retain hard-links the running image for the scope and sweeps only links
       Effect.gen(function* () {
         const link = yield* RetainedImage.retain(directory, "upgrade")
         if (!link) return yield* Effect.die("Expected a link")
-        expect(path.basename(link)).toMatch(new RegExp(`^opencode-upgrade-${process.pid}-[0-9a-f]{8}\\.exe$`))
+        expect(path.basename(link)).toMatch(new RegExp(`^panacode-upgrade-${process.pid}-[0-9a-f]{8}\\.exe$`))
         expect(statSync(link).ino).toBe(image.ino)
         expect(statSync(link).nlink).toBe(image.nlink + 1)
         expect((yield* fs.readDirectory(directory)).sort()).toEqual([...kept, path.basename(link)].sort())
@@ -66,8 +66,8 @@ windows("installed accepts package-manager and curl binaries only", () =>
     const original = process.execPath
     yield* Effect.addFinalizer(() => Effect.sync(() => (process.execPath = original)))
     const cases = [
-      [path.join(home, ".bun", "install", "global", "node_modules", "@opencode", "cli", "bin", "opencode.exe"), true],
-      [path.join(home, ".opencode", "bin", "opencode.exe"), true],
+      [path.join(home, ".bun", "install", "global", "node_modules", "@opencode", "cli", "bin", "panacode.exe"), true],
+      [path.join(home, ".panacode", "bin", "panacode.exe"), true],
       [
         path.join(
           home,
@@ -77,7 +77,7 @@ windows("installed accepts package-manager and curl binaries only", () =>
           "WinGet",
           "Packages",
           "Anomaly.OpenCode_Microsoft.Winget.Source_8wekyb3d8bbwe",
-          "opencode.exe",
+          "panacode.exe",
         ),
         true,
       ],

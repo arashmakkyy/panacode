@@ -1,0 +1,61 @@
+@import "./controls.css";
+
+/* The same resolved theme paints the upstream workbench and Panacode controls.
+ * An installed theme supplies these roles too; only the mark has fixed brand colours. */
+[data-brand="panacode"] {
+  --brand-id: "firouzeh";
+  --brand-mark-from: #19d3bb;
+  --brand-mark-to: #07806f;
+  --background: var(--v2-background-bg-deep);
+  --sidebar: var(--v2-background-bg-base);
+  --surface: var(--v2-background-bg-base);
+  --surface-raised: var(--surface-raised-base);
+  --surface-muted: var(--v2-background-bg-button-neutral);
+  --surface-hover: var(--v2-overlay-simple-overlay-hover);
+  --border: var(--v2-border-border-base);
+  --border-subtle: var(--v2-border-border-muted);
+  --border-strong: var(--v2-border-border-strong);
+  --foreground: var(--v2-text-text-base);
+  --text-secondary: var(--text-base);
+  --text-muted: var(--v2-text-text-muted);
+  --text-faint: var(--v2-text-text-faint);
+  --accent: var(--v2-text-text-accent);
+  --brand-highlight: var(--pana-brand-yellow, var(--accent));
+  --accent-strong: var(--v2-text-text-accent-hover);
+  --accent-subtle: var(--surface-interactive-weak);
+  --accent-hover: var(--accent-strong);
+  --accent-active: var(--accent-strong);
+  --primary-fill: var(--v2-background-bg-accent);
+  --primary-hover: var(--pana-button-hover, var(--accent-strong));
+  --primary-border: var(--pana-button-border, var(--primary-fill));
+  --accent-foreground: var(--pana-button-text, var(--text-on-interactive-base));
+  --focus-ring: var(--v2-border-border-focus);
+  --focus-outline: var(--focus-ring);
+  --success: var(--v2-state-fg-success);
+  --warning: var(--v2-state-fg-warning);
+  --danger: var(--v2-state-fg-danger);
+  --info: var(--v2-state-fg-info);
+  --control-on: var(--primary-fill);
+  --control-glyph: var(--accent-foreground);
+  --control-thumb-on: var(--accent-foreground);
+  --font-body: var(--font-family-sans);
+  --font-mono: var(--font-family-mono);
+  --font-display: "Space Grotesk", var(--font-body);
+  --tracking-display: -0.03em;
+}
+
+[data-brand="panacode"][data-color-scheme="dark"] {
+  --brand-mark-from: #8cffe6;
+  --brand-mark-to: #12c2ae;
+}
+
+[data-brand="panacode"][data-theme="panacode"] {
+  --radius-control: 10px;
+  --field-surface: var(--input-base);
+  --field-border: var(--border);
+  --field-focus-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 14%, transparent);
+}
+
+[data-brand="panacode"][data-theme="panacode"] ::selection {
+  background-color: var(--pana-selection);
+}

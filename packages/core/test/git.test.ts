@@ -611,10 +611,12 @@ describe("Git capture recovery", () => {
     Effect.gen(function* () {
       const { repository, capture } = yield* setup
       const twoHoursAgo = Date.now() - 2 * 60 * 60 * 1000
-      const live = path.join(repository.gitDirectory, `index.opencode-${Date.now()}-1-live`)
-      const abandoned = path.join(repository.gitDirectory, `index.opencode-${twoHoursAgo}-1-abandoned`)
+      const live = path.join(repository.gitDirectory, `index.panacode-${Date.now()}-1-live`)
+      const abandoned = path.join(repository.gitDirectory, `index.panacode-${twoHoursAgo}-1-abandoned`)
+      const foreign = path.join(repository.gitDirectory, `index.opencode-${twoHoursAgo}-1-abandoned`)
       yield* Effect.promise(async () => {
         await Bun.write(live, "")
+        await Bun.write(foreign, "OpenCode index")
         await Bun.write(abandoned, "")
         // A hard link to an index nobody wrote for hours carries that old mtime while in use.
         await fs.utimes(live, new Date(twoHoursAgo), new Date(twoHoursAgo))
@@ -622,6 +624,7 @@ describe("Git capture recovery", () => {
       yield* capture()
       expect(yield* Effect.promise(() => Bun.file(live).exists())).toBe(true)
       expect(yield* Effect.promise(() => Bun.file(abandoned).exists())).toBe(false)
+      expect(yield* Effect.promise(() => Bun.file(foreign).text())).toBe("OpenCode index")
     }),
   )
 

@@ -27,7 +27,10 @@ import type {
   SessionRequestMessage,
   SessionTitle,
 } from "@opencode/plugin/effect/session"
-import type { Agent } from "@opencode/schema/agent"
+import { Agent } from "../agent.js"
+import { Flag } from "../flag.js"
+import { PanacodeAgentProfiles } from "../panacode/agent-profiles.js"
+import { PanacodeCheckpoint } from "../panacode/checkpoint.js"
 import type { Model } from "@opencode/schema/model"
 import type { Content } from "@opencode/schema/tool"
 import { Cause, Context, Effect, Layer, Result, Stream } from "effect"
@@ -85,6 +88,7 @@ export interface Input {
   readonly tools?: Tool.Snapshot
   readonly system: Array<SystemPart>
   readonly messages: Array<SessionRequestMessage>
+  readonly checkpoint?: boolean
   readonly toolChoice?: LLM.LLMRequestInput["toolChoice"]
   /** Only the durable runner may use a stateful WebSocket. */
   readonly webSocket?: "session"
@@ -128,9 +132,7 @@ export const baseTranscript = (input: {
     messages: input.messages.flatMap((message) =>
       toLLMMessages([message], input.model.ref, providerMetadataKey).map(
         (item): SessionRequestMessage =>
-          message.metadata === undefined || item.id !== message.id
-            ? item
-            : { ...item, metadata: message.metadata },
+          message.metadata === undefined || item.id !== message.id ? item : { ...item, metadata: message.metadata },
       ),
     ),
   }
@@ -270,6 +272,8 @@ export const layer = Layer.effect(
     const hooks = yield* PluginHooks.Service
     const transport = yield* SessionModelTransport.Service
     const app = yield* App.Service
+    const agents = yield* Agent.Service
+    const flags = yield* Flag.Service
     const prepare = Effect.fn("SessionModelRequest.prepare")(function* <
       S extends SessionRequest & { tools?: Definitions },
     >(kind: SessionRequestKind, input: Input, shape: (draft: SessionRequest, tools: Definitions) => Effect.Effect<S>) {
@@ -319,6 +323,16 @@ export const layer = Layer.effect(
       const generation = Object.fromEntries(entries.filter(([k]) => GENERATION_KEYS.has(k))) as GenerationOptionsFields
       const providerOptions = Object.fromEntries(entries.filter(([k]) => !GENERATION_KEYS.has(k)))
       const affinity = SessionAffinity.get(session)
+      const system =
+        kind === "primary" && (yield* flags.enabled("panacode_agent_profiles"))
+          ? PanacodeAgentProfiles.system({
+              agent: yield* agents.get(input.agent),
+              session,
+              system: shaped.system,
+              tools: hooked,
+              checkpoint: input.checkpoint ? PanacodeCheckpoint.resume : undefined,
+            })
+          : shaped.system
       const base = ai.request({
         model: model.model,
         headers: {
@@ -335,7 +349,7 @@ export const layer = Layer.effect(
         // TODO: Persist cache lineage so nested forks reuse the root session's cache key.
         promptCacheKey: /^ses_[0-9a-f]{64}$/.test(affinity) ? affinity.slice(4) : affinity,
         cache: model.cache?.ttl === undefined ? undefined : { ttl: model.cache.ttl },
-        system: shaped.system,
+        system,
         // Strip the stored metadata hooks could read, so it never reaches the provider.
         messages: boundImages(
           unsupportedParts(
@@ -476,5 +490,5 @@ export const layer = Layer.effect(
 export const node = makeLocationNode({
   service: Service,
   layer,
-  deps: [PluginHooks.node, SessionModelTransport.node, App.node],
+  deps: [PluginHooks.node, SessionModelTransport.node, App.node, Agent.node, Flag.node],
 })

@@ -207,6 +207,32 @@ import type {
   CommandListOutput,
   SkillListInput,
   SkillListOutput,
+  ExperimentalPanacodeAutomationBudgetInput,
+  ExperimentalPanacodeAutomationBudgetOutput,
+  ExperimentalPanacodeSetAutomationBudgetInput,
+  ExperimentalPanacodeSetAutomationBudgetOutput,
+  ExperimentalPanacodeDatadogSetupInput,
+  ExperimentalPanacodeDatadogSetupOutput,
+  ExperimentalPanacodeSetDatadogSiteInput,
+  ExperimentalPanacodeSetDatadogSiteOutput,
+  ExperimentalPanacodeListInput,
+  ExperimentalPanacodeListOutput,
+  ExperimentalPanacodeSearchInput,
+  ExperimentalPanacodeSearchOutput,
+  ExperimentalPanacodeDescribeInput,
+  ExperimentalPanacodeDescribeOutput,
+  ExperimentalPanacodeStatusInput,
+  ExperimentalPanacodeStatusOutput,
+  ExperimentalPanacodeResourceInput,
+  ExperimentalPanacodeResourceOutput,
+  ExperimentalPanacodePrepareInput,
+  ExperimentalPanacodePrepareOutput,
+  ExperimentalPanacodeEnableInput,
+  ExperimentalPanacodeEnableOutput,
+  ExperimentalPanacodeDisableInput,
+  ExperimentalPanacodeDisableOutput,
+  ExperimentalPanacodeRollbackInput,
+  ExperimentalPanacodeRollbackOutput,
   RpcCallInput,
   RpcCallOutput,
   EventSubscribeInput,
@@ -1332,10 +1358,10 @@ export function make(options: ClientOptions) {
             {
               method: "POST",
               path: `/api/experimental/fs/write`,
-              query: { location: input["location"], path: input["path"] },
+              query: { expectedSha256: input["expectedSha256"], location: input["location"], path: input["path"] },
               body: input["payload"],
               successStatus: 200,
-              declaredStatuses: [400, 401, 404],
+              declaredStatuses: [400, 401, 404, 409],
               empty: false,
               binaryBody: true,
             },
@@ -1364,6 +1390,189 @@ export function make(options: ClientOptions) {
               successStatus: 204,
               declaredStatuses: [400, 401, 404],
               empty: true,
+            },
+            requestOptions,
+          ),
+      },
+      panacode: {
+        automationBudget: (input: ExperimentalPanacodeAutomationBudgetInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalPanacodeAutomationBudgetOutput }>(
+            {
+              method: "GET",
+              path: `/api/experimental/panacode/automation-budget`,
+              query: { sessionID: input["sessionID"], offset: input["offset"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        setAutomationBudget: (input: ExperimentalPanacodeSetAutomationBudgetInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalPanacodeSetAutomationBudgetOutput }>(
+            {
+              method: "POST",
+              path: `/api/experimental/panacode/automation-budget`,
+              body: { sessionID: input["sessionID"], limits: input["limits"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        datadogSetup: (input?: ExperimentalPanacodeDatadogSetupInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalPanacodeDatadogSetupOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/panacode/datadog`,
+              query: { location: input?.["location"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        setDatadogSite: (input: ExperimentalPanacodeSetDatadogSiteInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalPanacodeSetDatadogSiteOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/panacode/datadog`,
+              query: { location: input["location"] },
+              body: { site: input["site"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        list: (input?: ExperimentalPanacodeListInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalPanacodeListOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/panacode/list`,
+              query: {
+                location: input?.["location"],
+                kind: input?.["kind"],
+                cursor: input?.["cursor"],
+                limit: input?.["limit"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        search: (input: ExperimentalPanacodeSearchInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalPanacodeSearchOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/panacode/search`,
+              query: {
+                location: input["location"],
+                kind: input["kind"],
+                cursor: input["cursor"],
+                limit: input["limit"],
+                query: input["query"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        describe: (input: ExperimentalPanacodeDescribeInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalPanacodeDescribeOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/panacode/describe`,
+              query: { location: input["location"], id: input["id"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        status: (input?: ExperimentalPanacodeStatusInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalPanacodeStatusOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/panacode/status`,
+              query: { location: input?.["location"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        resource: (input: ExperimentalPanacodeResourceInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalPanacodeResourceOutput }>(
+            {
+              method: "GET",
+              path: `/api/experimental/panacode/resource`,
+              query: {
+                location: input["location"],
+                sessionID: input["sessionID"],
+                id: input["id"],
+                commit: input["commit"],
+                operation: input["operation"],
+                path: input["path"],
+                offset: input["offset"],
+                limit: input["limit"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        prepare: (input?: ExperimentalPanacodePrepareInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalPanacodePrepareOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/panacode/prepare`,
+              query: { location: input?.["location"] },
+              body: { id: input?.["id"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        enable: (input: ExperimentalPanacodeEnableInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalPanacodeEnableOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/panacode/enable`,
+              query: { location: input["location"] },
+              body: { id: input["id"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        disable: (input: ExperimentalPanacodeDisableInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalPanacodeDisableOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/panacode/disable`,
+              query: { location: input["location"] },
+              body: { id: input["id"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        rollback: (input?: ExperimentalPanacodeRollbackInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalPanacodeRollbackOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/panacode/rollback`,
+              query: { location: input?.["location"] },
+              body: {},
+              successStatus: 200,
+              declaredStatuses: [400, 401, 404, 409],
+              empty: false,
             },
             requestOptions,
           ),
@@ -2188,7 +2397,7 @@ export function make(options: ClientOptions) {
           {
             method: "POST",
             path: `/api/session/${encodeURIComponent(input.sessionID)}/permission/${encodeURIComponent(input.requestID)}/reply`,
-            body: { decision: input["decision"], message: input["message"] },
+            body: { decision: input["decision"], scope: input["scope"], message: input["message"] },
             successStatus: 204,
             declaredStatuses: [400, 401, 404],
             empty: true,
@@ -2766,6 +2975,35 @@ export function make(options: ClientOptions) {
       watch: client.experimental.file.watch,
       /** @deprecated Use `client.experimental.file.unwatch`. Removed in the next minor. */
       unwatch: client.experimental.file.unwatch,
+    },
+    /** @deprecated Use `client.experimental.panacode`. Removed in the next minor. */
+    panacode: {
+      /** @deprecated Use `client.experimental.panacode.automationBudget`. Removed in the next minor. */
+      automationBudget: client.experimental.panacode.automationBudget,
+      /** @deprecated Use `client.experimental.panacode.setAutomationBudget`. Removed in the next minor. */
+      setAutomationBudget: client.experimental.panacode.setAutomationBudget,
+      /** @deprecated Use `client.experimental.panacode.datadogSetup`. Removed in the next minor. */
+      datadogSetup: client.experimental.panacode.datadogSetup,
+      /** @deprecated Use `client.experimental.panacode.setDatadogSite`. Removed in the next minor. */
+      setDatadogSite: client.experimental.panacode.setDatadogSite,
+      /** @deprecated Use `client.experimental.panacode.list`. Removed in the next minor. */
+      list: client.experimental.panacode.list,
+      /** @deprecated Use `client.experimental.panacode.search`. Removed in the next minor. */
+      search: client.experimental.panacode.search,
+      /** @deprecated Use `client.experimental.panacode.describe`. Removed in the next minor. */
+      describe: client.experimental.panacode.describe,
+      /** @deprecated Use `client.experimental.panacode.status`. Removed in the next minor. */
+      status: client.experimental.panacode.status,
+      /** @deprecated Use `client.experimental.panacode.resource`. Removed in the next minor. */
+      resource: client.experimental.panacode.resource,
+      /** @deprecated Use `client.experimental.panacode.prepare`. Removed in the next minor. */
+      prepare: client.experimental.panacode.prepare,
+      /** @deprecated Use `client.experimental.panacode.enable`. Removed in the next minor. */
+      enable: client.experimental.panacode.enable,
+      /** @deprecated Use `client.experimental.panacode.disable`. Removed in the next minor. */
+      disable: client.experimental.panacode.disable,
+      /** @deprecated Use `client.experimental.panacode.rollback`. Removed in the next minor. */
+      rollback: client.experimental.panacode.rollback,
     },
     /** @deprecated Use `client.experimental.migration`. Removed in the next minor. */
     migration: {

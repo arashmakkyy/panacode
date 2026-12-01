@@ -1,3 +1,5 @@
+import { timelineOverride } from "../overrides"
+import { Dynamic } from "solid-js/web"
 import type { SessionMessageAssistant } from "@opencode/client/promise"
 import { Match, Switch } from "solid-js"
 import { AssistantTextContent } from "../../message/message-content"
@@ -22,6 +24,7 @@ export function AssistantContent(props: {
   turnTokensPerSecond?: number
   sources?: TurnSources
   onOpenSources?: () => void
+  onRetry?: () => Promise<void> | void
   defaultOpen?: boolean
   reasoningDefaultOpen?: boolean
   toolOpen?: boolean
@@ -41,12 +44,13 @@ export function AssistantContent(props: {
             turnTokensPerSecond={props.turnTokensPerSecond}
             sources={props.sources}
             onOpenSources={props.onOpenSources}
+            onRetry={props.onRetry}
           />
         )}
       </Match>
       <Match when={props.content.type === "reasoning" ? props.content : undefined}>
         {(content) => (
-          <ThoughtRow
+          <Dynamic component={timelineOverride("ThoughtRow") ?? ThoughtRow}
             id={props.contentID}
             content={content()}
             streaming={false}

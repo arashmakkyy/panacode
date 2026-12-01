@@ -11,6 +11,7 @@ import type { Agent } from "@opencode/schema/agent"
 import { Cause, Clock, Data, Deferred, Effect, Exit, Fiber, Option, Stream } from "effect"
 import { SessionError } from "@opencode/schema/session-error"
 import { Bus } from "../../bus.js"
+import type { PanacodeAutomationBudget } from "../../panacode/automation-budget.js"
 import { Permission } from "../../permission.js"
 import { Snapshot } from "../../snapshot.js"
 import { Tool } from "../../tool.js"
@@ -48,6 +49,8 @@ interface Input {
   readonly handoffPrepared?: () => boolean
   readonly sessionID: SessionSchema.ID
   readonly assistantMessageID: SessionMessage.ID
+  readonly budget?: ReturnType<typeof PanacodeAutomationBudget.make>
+  readonly automationTask?: PanacodeAutomationBudget.Task
   readonly agent: Agent.ID
   readonly model: SessionRunnerModel.Resolved
   readonly prepared: Omit<SessionModelRequest.Prepared, "event">
@@ -165,7 +168,31 @@ export const make = Effect.gen(function* () {
     // Keep the final tool and Step events uninterruptible, even when the work itself is cancelled.
     return yield* Effect.uninterruptibleMask((restore) =>
       Effect.gen(function* () {
-        const stream = yield* restore(providerStream).pipe(Effect.exit)
+        const metered = input.budget
+          ? yield* input.budget
+              .meter(
+                {
+                  sessionID: input.sessionID,
+                  kind: input.automationTask ? "generation" : "subagent",
+                  task: input.automationTask,
+                  model: input.model,
+                  maxTokens: input.prepared.request.maxTokens,
+                },
+                restore(providerStream),
+                () => publisher.record().finish?.usage,
+                { stepPending: true, shutdown: () => input.interruption?.() === "shutdown" },
+              )
+              .pipe(
+                Effect.mapError(
+                  (error) =>
+                    new StepFailedError({
+                      error: { type: "panacode.automation-budget", message: error.message },
+                    }),
+                ),
+              )
+          : undefined
+        const acknowledge = metered && input.budget ? input.budget.acknowledge(metered.id) : Effect.void
+        const stream = metered?.outcome ?? (yield* restore(providerStream).pipe(Effect.exit))
         const streamFailure = Option.getOrUndefined(Exit.findErrorOption(stream))
         const streamInterrupted = Exit.hasInterrupts(stream)
         // Cancelled before the start snapshot existed: record nothing, as when the capture preceded the request.
@@ -174,8 +201,9 @@ export const make = Effect.gen(function* () {
           streamInterrupted &&
           !publisher.hasStarted() &&
           !pendingStartSnapshot.pollUnsafe()
-        )
+        ) {
           return yield* Effect.failCause(stream.cause)
+        }
         if (publisher.hasStarted()) yield* publisher.streamed()
         if (streamInterrupted) yield* stopTools
         const fibers = toolRuns.map((run) => run.fiber)
@@ -205,6 +233,7 @@ export const make = Effect.gen(function* () {
             model: input.model.ref,
             message: streamFailure?.message,
           })
+          yield* acknowledge
           return Outcome.Compacted()
         }
 
@@ -239,8 +268,10 @@ export const make = Effect.gen(function* () {
           llmFailure?.reason._tag === "Transport" &&
           (llmFailure.reason.recovery === "retry-full" || llmFailure.reason.recovery === "rotate-and-retry-full") &&
           !recorded.outputStarted
-        )
+        ) {
+          yield* acknowledge
           return Outcome.RecoverFull()
+        }
         const retry =
           llmFailure && llmError && !isContextOverflowFailure(llmFailure)
             ? yield* restore(
@@ -255,6 +286,7 @@ export const make = Effect.gen(function* () {
         if (llmError && retry?.retry && !recorded.outputStarted) {
           // Retry state projects onto the existing assistant, even before it has produced output.
           yield* publisher.startAssistant()
+          yield* acknowledge
           return Outcome.Retry({ error: llmError, decision: retry })
         }
         if (llmError) yield* publisher.failAssistant(llmError)
@@ -314,8 +346,10 @@ export const make = Effect.gen(function* () {
             })
         }
 
-        if (llmError && retry?.retry && tools.declines.length === 0 && !tools.interrupted)
+        if (llmError && retry?.retry && tools.declines.length === 0 && !tools.interrupted) {
+          yield* acknowledge
           return Outcome.Retry({ error: llmError, decision: retry, freshAssistant: true })
+        }
 
         if (Exit.isFailure(stream)) return yield* Effect.failCause(stream.cause)
         if (tools.declines.length > 0) {
@@ -326,6 +360,7 @@ export const make = Effect.gen(function* () {
         if (tools.interrupted && Exit.isFailure(joined)) return yield* Effect.failCause(joined.cause)
         if (record.failure) return yield* new StepFailedError({ error: record.failure })
         const needsContinuation = input.prepared.request.toolChoice?.type !== "none" && record.needsContinuation
+        if (needsContinuation || record.finish?.finish === "length") yield* acknowledge
         if (record.finish?.finish === "length") return Outcome.OutputLimit({ needsContinuation })
         return Outcome.Completed({ needsContinuation })
       }),

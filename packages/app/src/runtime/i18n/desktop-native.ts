@@ -1,248 +1,30 @@
 import { flow, Option, Schema } from "effect"
 
-export const DESKTOP_NATIVE_LOCALES = [
-  "en",
-  "zh",
-  "zht",
-  "ko",
-  "de",
-  "es",
-  "fr",
-  "da",
-  "ja",
-  "pl",
-  "ru",
-  "uk",
-  "bs",
-  "ar",
-  "he",
-  "no",
-  "br",
-  "th",
-  "tr",
-  "hi",
-  "nl",
-  "id",
-  "vi",
-  "it",
-  "ur",
-  "pa",
-  "az",
-  "fi",
-  "sv",
-  "am",
-  "bg",
-  "bn",
-  "ca",
-  "cs",
-  "dv",
-  "dz",
-  "el",
-  "et",
-  "fa",
-  "fo",
-  "hr",
-  "hu",
-  "hy",
-  "is",
-  "ka",
-  "km",
-  "lo",
-  "lt",
-  "lv",
-  "mk",
-  "mn",
-  "ms",
-  "my",
-  "ne",
-  "ro",
-  "si",
-  "sk",
-  "sl",
-  "sq",
-  "sr",
-  "tg",
-  "tk",
-  "uz",
-] as const
+/** Panacode uses one application language across the renderer and the native menu. */
+export const DESKTOP_NATIVE_LOCALES = ["en"] as const
 
 export type DesktopNativeLocale = (typeof DESKTOP_NATIVE_LOCALES)[number]
 
-export const DESKTOP_NATIVE_LABELS: Record<DesktopNativeLocale, string> = {
-  en: "English",
-  zh: "简体中文",
-  zht: "繁體中文",
-  ko: "한국어",
-  de: "Deutsch",
-  es: "Español",
-  fr: "Français",
-  da: "Dansk",
-  ja: "日本語",
-  pl: "Polski",
-  ru: "Русский",
-  uk: "Українська",
-  bs: "Bosanski",
-  ar: "العربية",
-  he: "עברית",
-  no: "Norsk",
-  br: "Português (Brasil)",
-  th: "ไทย",
-  tr: "Türkçe",
-  hi: "हिन्दी",
-  nl: "Nederlands",
-  id: "Bahasa Indonesia",
-  vi: "Tiếng Việt",
-  it: "Italiano",
-  ur: "اردو",
-  pa: "پنجابی",
-  az: "Azərbaycanca",
-  fi: "Suomi",
-  sv: "Svenska",
-  am: "አማርኛ",
-  bg: "Български",
-  bn: "বাংলা",
-  ca: "Català",
-  cs: "Čeština",
-  dv: "ދިވެހި",
-  dz: "རྫོང་ཁ",
-  el: "Ελληνικά",
-  et: "Eesti",
-  fa: "فارسی",
-  fo: "Føroyskt",
-  hr: "Hrvatski",
-  hu: "Magyar",
-  hy: "Հայերեն",
-  is: "Íslenska",
-  ka: "ქართული",
-  km: "ខ្មែរ",
-  lo: "ລາວ",
-  lt: "Lietuvių",
-  lv: "Latviešu",
-  mk: "Македонски",
-  mn: "Монгол",
-  ms: "Bahasa Melayu",
-  my: "မြန်မာ",
-  ne: "नेपाली",
-  ro: "Română",
-  si: "සිංහල",
-  sk: "Slovenčina",
-  sl: "Slovenščina",
-  sq: "Shqip",
-  sr: "Српски",
-  tg: "Тоҷикӣ",
-  tk: "Türkmençe",
-  uz: "Oʻzbekcha",
-}
+export const DESKTOP_NATIVE_LABELS = { en: "English" } as const
 
-export const DESKTOP_NATIVE_LOCALE_TAGS: Record<DesktopNativeLocale, string> = {
-  en: "en",
-  zh: "zh-Hans",
-  zht: "zh-Hant",
-  ko: "ko",
-  de: "de",
-  es: "es",
-  fr: "fr",
-  da: "da",
-  ja: "ja",
-  pl: "pl",
-  ru: "ru",
-  uk: "uk",
-  bs: "bs",
-  ar: "ar",
-  he: "he-IL",
-  no: "nb-NO",
-  br: "pt-BR",
-  th: "th",
-  tr: "tr",
-  hi: "hi-IN",
-  nl: "nl-NL",
-  id: "id-ID",
-  vi: "vi-VN",
-  it: "it-IT",
-  ur: "ur-PK",
-  pa: "pa-Arab-PK",
-  az: "az-Latn-AZ",
-  fi: "fi-FI",
-  sv: "sv-SE",
-  am: "am-ET",
-  bg: "bg-BG",
-  bn: "bn-BD",
-  ca: "ca-AD",
-  cs: "cs-CZ",
-  dv: "dv-MV",
-  dz: "dz-BT",
-  el: "el-GR",
-  et: "et-EE",
-  fa: "fa-IR",
-  fo: "fo-FO",
-  hr: "hr-HR",
-  hu: "hu-HU",
-  hy: "hy-AM",
-  is: "is-IS",
-  ka: "ka-GE",
-  km: "km-KH",
-  lo: "lo-LA",
-  lt: "lt-LT",
-  lv: "lv-LV",
-  mk: "mk-MK",
-  mn: "mn-MN",
-  ms: "ms-MY",
-  my: "my-MM",
-  ne: "ne-NP",
-  ro: "ro-RO",
-  si: "si-LK",
-  sk: "sk-SK",
-  sl: "sl-SI",
-  sq: "sq-AL",
-  sr: "sr-Cyrl-RS",
-  tg: "tg-Cyrl-TJ",
-  tk: "tk-Latn-TM",
-  uz: "uz-Latn-UZ",
-}
+export const DESKTOP_NATIVE_LOCALE_TAGS = { en: "en" } as const
 
-export function detectDesktopNativeLocale(languages: readonly string[]): DesktopNativeLocale {
-  for (const language of languages) {
-    const source = locale(language)
-
-    if (!source) continue
-
-    if (["no", "nb", "nn"].includes(source.language)) return "no"
-
-    const match = DESKTOP_NATIVE_LOCALES.find((candidate) => {
-      const target = locale(DESKTOP_NATIVE_LOCALE_TAGS[candidate])
-
-      return target?.language === source.language && normalizeScript(target.script) === normalizeScript(source.script)
-    })
-
-    if (match) return match
-  }
-
+export function detectDesktopNativeLocale(_languages: readonly string[]): DesktopNativeLocale {
   return "en"
 }
 
-function locale(value: string) {
-  try {
-    return new Intl.Locale(value).maximize()
-  } catch {
-    return undefined
-  }
-}
-
-// Bun's ICU currently reports Punjabi's Arabic script as the invalid "Aran" code.
-const normalizeScript = (script?: string) => (script === "Aran" ? "Arab" : script)
-
 export const DESKTOP_NATIVE_ENGLISH = {
-  "desktop.microphoneUsage": "OpenCode uses your microphone for voice calls.",
+  "desktop.microphoneUsage": "Panacode uses your microphone for voice calls.",
   "desktop.documentsFolderUsage":
-    "OpenCode uses files in your Documents folder for projects you open and commands you run there.",
-  "desktop.desktopFolderUsage": "OpenCode uses files on your Desktop for projects you open and commands you run there.",
+    "Panacode uses files in your Documents folder for projects you open and commands you run there.",
+  "desktop.desktopFolderUsage": "Panacode uses files on your Desktop for projects you open and commands you run there.",
   "desktop.downloadsFolderUsage":
-    "OpenCode uses files in your Downloads folder for projects you open and commands you run there.",
+    "Panacode uses files in your Downloads folder for projects you open and commands you run there.",
   "desktop.networkVolumesUsage":
-    "OpenCode uses files on network volumes for projects you open and commands you run there.",
+    "Panacode uses files on network volumes for projects you open and commands you run there.",
   "desktop.removableVolumesUsage":
-    "OpenCode uses files on removable volumes for projects you open and commands you run there.",
-  "desktop.menu.app": "OpenCode",
+    "Panacode uses files on removable volumes for projects you open and commands you run there.",
+  "desktop.menu.app": "Panacode",
   "desktop.menu.file": "File",
   "desktop.menu.edit": "Edit",
   "desktop.menu.view": "View",
@@ -282,14 +64,14 @@ export const DESKTOP_NATIVE_ENGLISH = {
   "desktop.menu.nextProject": "Next Project",
   "desktop.menu.minimize": "Minimize",
   "desktop.menu.maximize": "Maximize",
-  "desktop.menu.documentation": "OpenCode Documentation",
+  "desktop.menu.documentation": "Panacode Documentation",
   "desktop.menu.supportForum": "Support Forum",
   "desktop.menu.shareFeedback": "Share Feedback",
   "desktop.menu.reportBug": "Report a Bug",
-  "desktop.menu.ariaLabel": "OpenCode menu",
+  "desktop.menu.ariaLabel": "Panacode menu",
 
   "desktop.cli.installed.title": "CLI Installed",
-  "desktop.cli.installed.message": "CLI installed to {{path}}\n\nRestart your terminal to use the 'opencode' command.",
+  "desktop.cli.installed.message": "CLI installed to {{path}}\n\nRestart your terminal to use the 'panacode' command.",
   "desktop.cli.failed.title": "Installation Failed",
   "desktop.cli.failed.message": "Failed to install CLI: {{error}}",
 
@@ -297,9 +79,9 @@ export const DESKTOP_NATIVE_ENGLISH = {
   "desktop.recovery.action.exportLogs": "Export Logs",
   "desktop.recovery.action.keepWaiting": "Keep Waiting",
   "desktop.recovery.action.quit": "Quit",
-  "desktop.recovery.loadFailed": "OpenCode failed to load",
-  "desktop.recovery.terminated": "OpenCode window terminated unexpectedly",
-  "desktop.recovery.unresponsive": "OpenCode is not responding",
+  "desktop.recovery.loadFailed": "Panacode failed to load",
+  "desktop.recovery.terminated": "Panacode window terminated unexpectedly",
+  "desktop.recovery.unresponsive": "Panacode is not responding",
   "desktop.recovery.unresponsive.detail": "You can relaunch the app, open the logs, or keep waiting.",
   "desktop.recovery.loadFailed.detail": "Window: {{window}}\nURL: {{url}}\nError: {{code}} {{description}}",
   "desktop.recovery.terminated.detail": "Window: {{window}}\nReason: {{reason}}\nCode: {{code}}",

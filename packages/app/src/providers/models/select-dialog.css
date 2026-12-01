@@ -95,83 +95,29 @@
     padding-inline-start: 6px;
   }
 
-  /* The stuck header's gradient replaces it; the list measures sections for it, and here they have no box. */
-  [data-component="search-list"] [data-slot="search-list-fade"] {
+  [data-slot="search-list-scroll"] {
+    scroll-padding-top: 26px;
+    mask-image: none;
+  }
+
+  [data-slot="search-list-fade"] {
     display: none;
   }
 
-  /* Arrow keys keep the active row clear of the stuck header. */
-  [data-component="search-list"] [data-slot="search-list-scroll"] {
-    scroll-padding-top: 36px;
-  }
-
-  [data-component="search-list"] [data-slot="search-list-results"] {
-    gap: 4px;
+  [data-slot="search-list-results"] {
     padding: 0 6px 6px;
   }
 
-  /*
-   * Without a box, a section no longer bounds its header, so every header sticks for the whole list and the next one
-   * slides over it, as on the home page, instead of pushing it away.
-   */
-  [data-component="search-list"] [data-slot="search-list-section"] {
-    display: contents;
+  [data-slot="search-list-section"]:not(:last-child) {
+    padding-bottom: 6px;
   }
 
-  /*
-   * The header bleeds across the list's 6px inset so rows scroll under an opaque band; its text lines up with the
-   * model names. It starts right under the divider, so it rests where it sticks.
-   */
-  [data-component="search-list"] [data-slot="search-list-header"] {
-    height: auto;
-    padding-block: 16px 2px;
-    padding-inline: 34px 6px;
-    background: var(--v2-background-bg-base);
+  [data-slot="search-list-header"] {
+    height: 26px;
+    padding-inline: 28px 6px;
     color: var(--v2-text-text-faint);
     font-size: 12px;
-    line-height: 18px;
-
-    /* The home page's sticky header fade, faded in by how far rows have scrolled beneath the stuck header. */
-    &::after {
-      position: absolute;
-      top: 100%;
-      inset-inline: 0;
-      height: 16px;
-      background: linear-gradient(
-        180deg,
-        var(--v2-background-bg-base) 0%,
-        color-mix(in srgb, var(--v2-background-bg-base) 92.0456%, transparent) 7.93%,
-        color-mix(in srgb, var(--v2-background-bg-base) 84.9947%, transparent) 14.14%,
-        color-mix(in srgb, var(--v2-background-bg-base) 78.6813%, transparent) 19%,
-        color-mix(in srgb, var(--v2-background-bg-base) 72.9394%, transparent) 22.85%,
-        color-mix(in srgb, var(--v2-background-bg-base) 67.6028%, transparent) 26.05%,
-        color-mix(in srgb, var(--v2-background-bg-base) 62.5055%, transparent) 28.95%,
-        color-mix(in srgb, var(--v2-background-bg-base) 57.4815%, transparent) 31.91%,
-        color-mix(in srgb, var(--v2-background-bg-base) 52.3647%, transparent) 35.27%,
-        color-mix(in srgb, var(--v2-background-bg-base) 46.989%, transparent) 39.4%,
-        color-mix(in srgb, var(--v2-background-bg-base) 41.1884%, transparent) 44.65%,
-        color-mix(in srgb, var(--v2-background-bg-base) 34.7969%, transparent) 51.36%,
-        color-mix(in srgb, var(--v2-background-bg-base) 27.6484%, transparent) 59.9%,
-        color-mix(in srgb, var(--v2-background-bg-base) 19.5767%, transparent) 70.62%,
-        color-mix(in srgb, var(--v2-background-bg-base) 10.416%, transparent) 83.87%,
-        transparent 100%
-      );
-      content: "";
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    &[data-stuck]::after {
-      opacity: var(--model-dialog-header-fade, 0);
-    }
-
-    /*
-     * A header sliding up over the stuck one paints only behind its own text, so its padding never covers the stuck
-     * label as it fades. Once stuck, it fills its whole band again to hide the rows scrolling beneath.
-     */
-    &:not([data-stuck]) {
-      background-clip: content-box;
-    }
+    line-height: var(--line-height-compact);
   }
 
   [data-component="search-list"] [data-slot="search-list-row"] {
@@ -225,9 +171,9 @@
 
 [data-component="menu-v2-content"][data-slot="model-dialog-flyout"] {
   position: fixed;
-  /* One width for every model, matching the 160px its placement assumes. */
-  width: 160px;
-  max-height: 400px;
+  /* One width for every model, matching FLYOUT_WIDTH_PX. */
+  width: min(220px, calc(100vw - 24px));
+  max-height: min(400px, calc(100dvh - 24px));
   padding: 0;
   animation: none;
 

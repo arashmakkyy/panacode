@@ -43,6 +43,7 @@ import { FileAccess } from "../file-access.js"
 import { FileMutation } from "../file-mutation.js"
 import { FileWrite } from "../file-write.js"
 import { Flag } from "../flag.js"
+import { Database } from "../database/database.js"
 import { Formatter } from "../formatter.js"
 import { Generate } from "../generate.js"
 import { Form } from "../form.js"
@@ -90,6 +91,16 @@ import { ArtifactTools } from "../tool/plugin/artifact.js"
 import { ScheduleTools } from "../tool/plugin/schedule.js"
 import { ShellTool } from "../tool/plugin/shell.js"
 import { SkillTool } from "../tool/plugin/skill.js"
+import { PanacodeSkillRead } from "../panacode/skill-read.js"
+import { PanacodeSkillDiscovery } from "../panacode/skill-discovery.js"
+import { PanacodeMarketplaceMcp } from "../panacode/marketplace-mcp.js"
+import { PanacodeMarketplaceCommand } from "../panacode/marketplace-command.js"
+import { PanacodeMarketplaceAgent } from "../panacode/marketplace-agent.js"
+import { PanacodeAgentProfiles } from "../panacode/agent-profiles.js"
+import { PanacodeMarketplaceHooks } from "../panacode/marketplace-hooks.js"
+import { PanacodeMemoryPlugin } from "../panacode/memory.js"
+import { PanacodeSessionAssistPlugin } from "../panacode/session-assist.js"
+import { PanacodeResearchPlugin } from "../panacode/research.js"
 import { SubagentTool } from "../tool/plugin/subagent.js"
 import { TodoTool } from "../tool/plugin/todo.js"
 import { Tool } from "../tool.js"
@@ -110,6 +121,7 @@ import { McpCodeModeDefaultsPlugin } from "./mcp-codemode-defaults.js"
 import { ProviderPlugins } from "./provider.js"
 import { DynamicProviderPlugin } from "./provider/dynamic.js"
 import { OpencodePlugin } from "./provider/opencode.js"
+import { PanacodeOverlayPlugin } from "./panacode-overlay.js"
 import { WebSearchPlugins } from "./websearch/index.js"
 import { SkillPlugin } from "./skill.js"
 import { VcsHgPlugin } from "./vcs/hg.js"
@@ -132,6 +144,7 @@ const services = [
   Command.Service,
   Config.Service,
   Credential.Service,
+  Database.Service,
   Bus.Service,
   Environment.Service,
   FileAccess.Service,
@@ -192,6 +205,7 @@ export const requirements = LayerNode.group([
   Command.node,
   Config.node,
   Credential.node,
+  Database.node,
   Bus.node,
   Environment.node,
   FileAccess.node,
@@ -254,8 +268,12 @@ const pre = [
   AgentPlugin.Plugin,
   ForkNoticePlugin.Plugin,
   PlanPlugin.Plugin,
+  PanacodeAgentProfiles.Plugin,
   CommandPlugin.Plugin,
-  GoalPlugin.Plugin,
+  GoalPlugin.WorkflowPlugin,
+  PanacodeMemoryPlugin.Plugin,
+  PanacodeSessionAssistPlugin.Plugin,
+  PanacodeResearchPlugin.Plugin,
   SkillPlugin.Plugin,
   VcsHgPlugin.Plugin,
   ModelsDevPlugin,
@@ -279,6 +297,12 @@ const pre = [
   ScheduleTools.Plugin,
   ShellTool.Plugin,
   SkillTool.Plugin,
+  PanacodeSkillRead.Plugin,
+  PanacodeSkillDiscovery.Plugin,
+  PanacodeMarketplaceMcp.Plugin,
+  PanacodeMarketplaceCommand.Plugin,
+  PanacodeMarketplaceAgent.Plugin,
+  PanacodeMarketplaceHooks.Plugin,
   SubagentTool.Plugin,
   TodoTool.Plugin,
   WebFetchTool.Plugin,
@@ -307,6 +331,8 @@ const post = [
   DynamicProviderPlugin,
   ConfigWebSearchPlugin.Plugin,
   ConfigPolicyPlugin.Plugin,
+  // Panacode: keep after config/policy so the connect allowlist is authoritative.
+  PanacodeOverlayPlugin,
 ] as const satisfies readonly InternalPlugin[]
 
 // Repository config must not switch off policy enforcement or the Console connection that delivers

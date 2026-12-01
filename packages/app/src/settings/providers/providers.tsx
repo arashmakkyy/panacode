@@ -30,10 +30,14 @@ import {
   type SettingsProvidersEvent,
 } from "./machine"
 import "@/settings/settings.css"
+import { PanaAISpotlight } from "./panacode-spotlight"
+import { modelDisplayName, PANAAI_PROVIDER_ID } from "@/providers/catalog/labels"
 
 type ProviderSource = "env" | "api" | "account" | "config" | "custom"
 
 type ProviderItem = ReturnType<ReturnType<typeof useProviders>["connected"]>[number]
+
+type AccountProvider = Pick<ProviderItem, "id" | "integrationID" | "name">
 
 const PROVIDER_NOTES = [
   { match: (id: string) => id === "opencode", key: "dialog.provider.opencode.note" },
@@ -171,7 +175,7 @@ export const SettingsProviders: Component<{
 
   // Console-managed providers (`opencode-go`, `console-*`) connect through the `opencode`
   // integration, so the lookup must follow `integrationID` rather than the provider id.
-  const integration = (item: ProviderItem) => {
+  const integration = (item: AccountProvider) => {
     const id = item.integrationID ?? item.id
 
     return integrations.list().find((entry) => entry.id === id)
@@ -224,6 +228,29 @@ export const SettingsProviders: Component<{
 
     return connected().filter((item) => !grouped.has(item.id))
   })
+
+  // panacode: PanaAI is featured in its own card, so the lists below leave it out and hide when empty.
+  const panaai = createMemo(() => connected().find((item) => item.id === PANAAI_PROVIDER_ID))
+  const panaIntegration = createMemo(() => integrations.list().find((item) => item.id === PANAAI_PROVIDER_ID))
+  const panaAccount = { id: PANAAI_PROVIDER_ID, name: "PanaAI" }
+
+  const panaSource = () => {
+    const item = panaai()
+
+    if (item) return source(item) ?? "config"
+    const connections = panaIntegration()?.connections ?? []
+    const credential = connections.find((entry) => entry.type === "credential")
+
+    if (credential) return credential.method === "key" ? "api" : "account"
+
+    if (connections.some((entry) => entry.type === "env")) return "env"
+  }
+
+  const refreshPana = () => serverSdk.api.rpc.call({
+    rpcID: "opencode.provider.panaai", method: "refresh", input: {}, location: props.directory ? { directory: props.directory } : undefined,
+  }).then(() => accountActions.refresh())
+
+  const others = createMemo(() => displayed().filter((item) => item.id !== PANAAI_PROVIDER_ID))
 
   const popular = createMemo(() => {
     const connectedIDs = new Set(connected().map((p) => p.id))
@@ -293,7 +320,7 @@ export const SettingsProviders: Component<{
     return currentSource !== "env" && currentSource !== "config"
   }
 
-  const canManageAccounts = (item: ProviderItem) => providerAccounts(integration(item)).length > 0
+  const canManageAccounts = (item: AccountProvider) => providerAccounts(integration(item)).length > 0
 
   const note = (id: string) => PROVIDER_NOTES.find((item) => item.match(id))?.key
 
@@ -307,7 +334,7 @@ export const SettingsProviders: Component<{
     })
   }
 
-  const activate = (provider: ProviderItem, providerName: string, account: ProviderAccount) =>
+  const activate = (provider: AccountProvider, providerName: string, account: ProviderAccount) =>
     dispatch({
       type: "account.activate.requested",
       integrationID: provider.integrationID ?? provider.id,
@@ -317,7 +344,7 @@ export const SettingsProviders: Component<{
       catalog: untrack(available),
     })
 
-  const remove = (provider: ProviderItem, providerName: string, account: ProviderAccount) =>
+  const remove = (provider: AccountProvider, providerName: string, account: ProviderAccount) =>
     dispatch({
       type: "account.remove.requested",
       integrationID: provider.integrationID ?? provider.id,
@@ -327,7 +354,7 @@ export const SettingsProviders: Component<{
       catalog: untrack(available),
     })
 
-  function AccountMenu(menuProps: { provider: ProviderItem; name?: string }) {
+  function AccountMenu(menuProps: { provider: AccountProvider; name?: string }) {
     const accounts = () => providerAccounts(integration(menuProps.provider))
     const active = () => activeProviderAccount(integration(menuProps.provider))
     const name = () => menuProps.name ?? menuProps.provider.name
@@ -353,7 +380,7 @@ export const SettingsProviders: Component<{
   }
 
   function AccountMenuTrigger(menuProps: {
-    provider: ProviderItem
+    provider: AccountProvider
     name: string
     accounts: ProviderAccount[]
     active: ProviderAccount | undefined
@@ -454,14 +481,25 @@ export const SettingsProviders: Component<{
       </div>
 
       <div class="settings-tab-body settings-tab-body--sectioned settings-providers">
+        <PanaAISpotlight
+          catalog={panaIntegration()?.metadata?.modelCatalog}
+          onRefresh={refreshPana}
+          sourceLabel={panaai() ? type(panaai()!) : undefined}
+          connected={panaSource()}
+          models={Object.values(panaai()?.models ?? {}).map((model) => modelDisplayName(PANAAI_PROVIDER_ID, model.name))}
+          onConnect={() => connect(PANAAI_PROVIDER_ID)}
+          accounts={<Show when={canManageAccounts(panaAccount)}><AccountMenu provider={panaAccount} /></Show>}
+        />
+
+        <Show when={others().length > 0}>
         <div class="settings-section" data-component="connected-providers-section">
           <h3 class="settings-section-title">{language.t("settings.providers.section.connected")}</h3>
           <SettingsList variant="catalog">
             <Show
-              when={displayed().length > 0}
+              when={others().length > 0}
               fallback={<div class="settings-provider-empty">{language.t("settings.providers.connected.empty")}</div>}
             >
-              <For each={displayed()}>
+              <For each={others()}>
                 {(item) => {
                   const managedGroup = () => (consoleGroup()?.root.id === item.id ? consoleGroup() : undefined)
 
@@ -596,11 +634,13 @@ export const SettingsProviders: Component<{
             </Show>
           </SettingsList>
         </div>
+        </Show>
 
+        <Show when={popular().some((item) => item.id !== PANAAI_PROVIDER_ID)}>
         <div class="settings-section">
           <h3 class="settings-section-title">{language.t("settings.providers.section.popular")}</h3>
           <SettingsList variant="catalog">
-            <For each={popular()}>
+            <For each={popular().filter((item) => item.id !== PANAAI_PROVIDER_ID)}>
               {(item) => (
                 <div class="settings-provider-row">
                   <div class="settings-provider-lead">
@@ -630,6 +670,7 @@ export const SettingsProviders: Component<{
             {language.t("dialog.provider.viewAll")}
           </button>
         </div>
+        </Show>
       </div>
     </>
   )

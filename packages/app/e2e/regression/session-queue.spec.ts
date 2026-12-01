@@ -324,6 +324,9 @@ test("a blank Enter leaves the running session alone while Stop still interrupts
   const stop = view.composer.getByRole("button", { name: "Stop", exact: true })
 
   await expect(stop).toBeVisible()
+  await expect(stop).toHaveCSS("width", "32px")
+  await expect(stop.locator("svg")).toHaveCSS("width", "28px")
+  await expect(stop.locator(".pc-aic-stopGlyph")).toHaveCSS("width", "10px")
   await view.input.click()
   await view.input.press("Enter")
   await view.input.press("ControlOrMeta+Enter")
@@ -349,6 +352,9 @@ test.describe("touch keyboard", () => {
     const view = await openQueue(page, mock, "steer")
     const bar = page.locator('[data-slot="composer-touch-bar"]')
     const stop = bar.getByRole("button", { name: "Stop", exact: true })
+
+    await expect(stop).toHaveCSS("width", "44px")
+    await expect(stop.locator("svg")).toHaveCSS("width", "28px")
 
     const interrupted = page.waitForRequest((request) =>
       new URL(request.url()).pathname.endsWith(`/${sessionID}/interrupt`),
@@ -381,7 +387,7 @@ test.describe("touch keyboard", () => {
     await view.rows.filter({ hasText: "check the logs" }).locator('[data-action="session-queue-edit"]').tap()
     await expect(view.input).toHaveText(/check the logs/)
     await expect(bar.locator('[data-action="composer-alternate-delivery"]')).toHaveText("Steer")
-    await expect(bar.locator('[data-action="composer-submit"]')).toHaveText("Queue")
+    await expect(bar.locator('[data-action="composer-submit"]')).toHaveAccessibleName("Queue")
   })
 })
 
@@ -505,7 +511,7 @@ for (const row of [
       data: { sessionID, agent: "plan" },
     })
     const notices = page.locator('[data-slot="session-timeline-notice"]')
-    await expect(notices).toHaveText([/^Agent changed\s*Build → Plan$/])
+    await expect(notices).toHaveText(["Switched to Plan"])
     await expect(prompt).toHaveCount(1)
   })
 }

@@ -58,6 +58,11 @@ import m55 from "./migration/20261029002625_session_part.js"
 import m56 from "./migration/20261029073502_session_time_busy.js"
 import m57 from "./migration/20261029165540_schedule_checks.js"
 import m58 from "./migration/20261030054400_job.js"
+import m59 from "./migration/20261130045348_panacode_automation_budget.js"
+import m60 from "./migration/20261130062816_panacode_goal_task_scope.js"
+import m61 from "./migration/20261130064642_panacode_memory.js"
+import m62 from "./migration/20261130065151_panacode_memory_dream_gate.js"
+import m63 from "./migration/20261130073016_panacode_research.js"
 
 export const migrations = [
   m00,
@@ -119,4 +124,9 @@ export const migrations = [
   m56,
   m57,
   m58,
+  m59,
+  m60,
+  m61,
+  m62,
+  m63,
 ] satisfies DatabaseMigration.Migration[]

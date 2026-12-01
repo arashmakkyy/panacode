@@ -15,6 +15,13 @@ export const registry = {
   media_blob: "Store new session media once in a deduplicated blob table instead of inline in every message row.",
   schedules: "Enable experimental scheduled tasks that wake a session with a prompt.",
   artifacts: "Enable experimental artifacts backed by pluggable providers.",
+  panacode_agent_profiles: "Use the experimental Panacode agent prompt profiles and roles.",
+  panacode_automation_budget: "Require a shared session budget for Panacode automated model work.",
+  panacode_capabilities: "Enable the experimental Panacode catalog and preparation of pinned capability sources.",
+  panacode_goal_workflow: "Plan and verify Panacode session goals using the session automation budget.",
+  panacode_memory: "Enable opt-in, project-scoped Panacode session memory and consolidation.",
+  panacode_session_assist: "Enable experimental Panacode session summaries, recaps and isolated side questions.",
+  panacode_research: "Enable evidence-verified Panacode research jobs.",
   console_watches:
     "Watch Slack threads, GitHub pull requests, issues, commits and Actions runs, and the workspace's MCP servers' events through OpenCode Console, and wake sessions when they change.",
   mcp_events:

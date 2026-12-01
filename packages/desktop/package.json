@@ -4,10 +4,9 @@
   "version": "2.3.0",
   "type": "module",
   "license": "MIT",
-  "homepage": "https://opencode.ai",
+  "homepage": "https://panaai-psi.vercel.app",
   "author": {
-    "name": "OpenCode",
-    "email": "hello@opencode.ai"
+    "name": "PanaAI"
   },
   "scripts": {
     "typecheck": "bun check --no-script -b",
@@ -36,8 +35,10 @@
     "@opencode/gui-plugins": "workspace:*",
     "@opencode/plugin": "workspace:*",
     "@opencode/client": "workspace:*",
+    "@opencode/util": "workspace:*",
     "@opencode/schema": "workspace:*",
     "@opencode/ui": "workspace:*",
+    "@panacode/ui": "workspace:*",
     "@sentry/solid": "catalog:",
     "@solidjs/router": "catalog:",
     "@types/bun": "catalog:",

@@ -26,6 +26,7 @@ import { Location } from "@opencode/schema/location"
 import { Mcp } from "@opencode/schema/mcp"
 import { Model } from "@opencode/schema/model"
 import { Money } from "@opencode/schema/money"
+import { PanacodeCapability } from "@opencode/schema/panacode-capability"
 import { Permission } from "@opencode/schema/permission"
 import { PermissionSaved } from "@opencode/schema/permission-saved"
 import { Plugin } from "@opencode/schema/plugin"
@@ -86,6 +87,7 @@ const effectTypeReferences = [
   ...namespaceTypes("Mcp", "@opencode/schema/mcp", Mcp),
   ...namespaceTypes("Model", "@opencode/schema/model", Model),
   ...namespaceTypes("Money", "@opencode/schema/money", Money),
+  ...namespaceTypes("PanacodeCapability", "@opencode/schema/panacode-capability", PanacodeCapability),
   ...namespaceTypes("Permission", "@opencode/schema/permission", Permission),
   ...namespaceTypes("PermissionSaved", "@opencode/schema/permission-saved", PermissionSaved),
   ...namespaceTypes("Plugin", "@opencode/schema/plugin", Plugin),

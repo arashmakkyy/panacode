@@ -19,6 +19,7 @@ import { useLocal, type ModelSelection } from "@/providers/models/selection"
 import { isFreeModel } from "@/providers/models/models"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { popularProviders } from "@/providers/catalog/providers"
+import { PANAAI_PROVIDER_ID } from "@/providers/catalog/labels"
 import { Button } from "@opencode/ui/button"
 import { Badge } from "@opencode/ui/badge"
 import { Dialog, DialogBody, DialogTitle } from "@opencode/ui/dialog"
@@ -339,7 +340,7 @@ export function ModelSelectorDrawer(props: {
       onManage={manage}
       model={props.model}
       provider={props.provider}
-      onConnect={connect}
+      onConnect={controller.canConnect() ? connect : undefined}
       chatgptPlan={chatgptPlan()}
       onClose={() => props.onClose?.()}
     />
@@ -481,29 +482,24 @@ function createModelSelectorController(input: {
     model
       .list()
       .filter((item) => model.visible({ modelID: item.id, providerID: item.provider.id }))
-      .filter((item) => (input.provider() ? item.provider.id === input.provider() : true)),
+      .filter((item) => (input.provider() ? item.provider.id === input.provider() : true))
+      .sort((a, b) => a.name.localeCompare(b.name)),
   )
 
   return {
+    canConnect: createMemo(() => model.list().some((item) => item.provider.id !== PANAAI_PROVIDER_ID)),
     all: () => model.list().filter((item) => (input.provider() ? item.provider.id === input.provider() : true)),
     models: (search: string) => {
       const query = search.trim()
 
-      const filtered = query
+      return query
         ? allModels().filter((item) => matchesModelSearch(query, [item.name, item.id, item.provider.name]))
         : allModels()
-
-      return [...filtered].sort((a, b) => a.name.localeCompare(b.name))
     },
-    groups: (models: ModelItem[]) => {
-      const byProvider = new Map<string, ModelItem[]>()
-
-      for (const item of models) {
-        byProvider.set(item.provider.id, [...(byProvider.get(item.provider.id) ?? []), item])
-      }
-
-      return Array.from(byProvider, ([category, items]) => ({ category, items })).sort(sortModelGroups)
-    },
+    groups: (models: ModelItem[]) =>
+      Array.from(Map.groupBy(models, (item) => item.provider.id), ([category, items]) => ({ category, items })).sort(
+        sortModelGroups,
+      ),
     current: () => {
       const value = model.current()
 
@@ -584,10 +580,6 @@ function withSections(input: {
   ]
 }
 
-const clamp = (value: number) => Math.max(0, Math.min(1, value))
-
-const round = (value: number) => Math.round(value * 1000) / 1000
-
 type ModelRow = { id: string; item: ModelItem; group: ModelGroup }
 
 function createChatgptPlan(current: () => string | undefined) {
@@ -627,6 +619,7 @@ function ChatgptPlanFooter() {
 }
 
 export function DialogSelectModel(props: { provider?: string; model?: ModelState }) {
+  const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 })
   const dialog = useDialog()
   const language = useLanguage()
 
@@ -751,7 +744,13 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
     const placed = position ? flyoutRect() : undefined
 
     if (!position || !placed) return
-    const corrected = correctFlyoutPosition(position, { x: placed.left, y: placed.top })
+    const layer = scroller?.closest("[data-dialog-layer]")?.getBoundingClientRect()
+
+    const corrected = correctFlyoutPosition(position, { x: placed.left, y: placed.top }, {
+      top: (layer?.top ?? 0) + 8,
+      bottom: (layer?.bottom ?? window.innerHeight) - 8,
+      height: placed.height,
+    })
 
     if (corrected !== position) dispatch({ type: "placed", attempt: effect.attempt, position: corrected })
   }
@@ -779,51 +778,6 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
     const id = row?.dataset.optionKey
     dispatch({ type: "scrolled", target: point && row && id && scroller?.contains(row) ? { id, point } : undefined })
   }
-
-  // As on the home page, every header sticks for the whole list, so the next one slides over the stuck one while the
-  // stuck label fades out over 16px. The topmost stuck header also fades a gradient in as rows scroll beneath it.
-  const fadeHeaders = () => {
-    const viewport = scroller?.querySelector<HTMLElement>('[data-slot="search-list-scroll"]')
-
-    if (!viewport) return
-    const origin = viewport.getBoundingClientRect().top
-    const headers = [...viewport.querySelectorAll<HTMLElement>('[data-slot="search-list-header"]')]
-
-    // Every read before any write, so the scroll lays out once.
-    const tops = headers.map((header) => header.getBoundingClientRect().top - origin)
-    const stuck = tops.findLastIndex((top) => top < 0.5)
-
-    const labelOf = (header: HTMLElement | undefined) =>
-      header?.querySelector<HTMLElement>('[data-slot="model-dialog-header-label"]') ?? undefined
-
-    const labels = headers.map((header, index) => {
-      const label = labelOf(header)
-      const next = tops[index + 1]
-      const nextLabel = labelOf(headers[index + 1])
-
-      if (!label || next === undefined || !nextLabel) return { label, opacity: 1 }
-
-      // Fades out as the next label comes up, gone just as it would touch this one.
-      return { label, opacity: clamp((next + nextLabel.offsetTop - label.offsetTop - label.offsetHeight) / 16) }
-    })
-
-    const header = headers[stuck]
-    const row = header?.nextElementSibling
-    // How far the rows under the stuck header have scrolled beneath it, from where its first row rests.
-    const hidden = header && row ? header.offsetHeight + 4 - (row.getBoundingClientRect().top - origin) : 0
-
-    labels.forEach((item) => item.label?.style.setProperty("opacity", String(round(item.opacity))))
-    headers.forEach((item, index) => item.toggleAttribute("data-stuck", index === stuck))
-    header?.style.setProperty("--model-dialog-header-fade", String(round(clamp(hidden / 16))))
-  }
-
-  // Results that change without a scroll, such as a narrower search, move the headers too.
-  createEffect(
-    on(rows, () => {
-      const frame = requestAnimationFrame(fadeHeaders)
-      onCleanup(() => cancelAnimationFrame(frame))
-    }),
-  )
 
   // The flyout's row left the results, such as when the models change, so it would be left beside nothing.
   createEffect(() => {
@@ -967,6 +921,11 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
             <Badge class="shrink-0">{language.t("model.tag.latest")}</Badge>
           </Show>
         </span>
+        <Show when={item().limit.context > 0}>
+          <span data-slot="model-context-chip" aria-hidden="true" title={language.t("model.tooltip.context", { limit: item().limit.context.toLocaleString(language.intl()) })}>
+            {language.t("panacode.model.contextShort", { count: compact.format(item().limit.context) })}
+          </span>
+        </Show>
         <Show when={usage(item())}>{(value) => <ModelUsageTag usage={value()} />}</Show>
         <Show when={active()}>
           <span data-slot="model-dialog-variant">
@@ -989,15 +948,6 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
           class="contents"
           ref={(element) => {
             scroller = element
-            createEventListener(
-              element,
-              "scroll",
-              () => {
-                follow()
-                fadeHeaders()
-              },
-              { capture: true },
-            )
             // A wheel scroll is the pointer's, so the highlight and flyout follow the row under it.
             createEventListener(element, "wheel", () => dispatch({ type: "wheel" }), { passive: true })
           }}
@@ -1009,19 +959,16 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
             placeholder={language.t("dialog.model.search.placeholder")}
             trailing={
               <>
-                <Tooltip
-                  placement="top"
-                  gutter={4}
-                  value={language.t("command.provider.connect")}
-                  ignoreSafeArea={false}
-                >
-                  <IconButton
-                    variant="ghost-muted"
-                    icon={<Icon name="plus" size="small" />}
-                    aria-label={language.t("command.provider.connect")}
-                    onClick={connect}
-                  />
-                </Tooltip>
+                <Show when={controller.canConnect()}>
+                  <Tooltip placement="top" gutter={4} value={language.t("command.provider.connect")} ignoreSafeArea={false}>
+                    <IconButton
+                      variant="ghost-muted"
+                      icon={<Icon name="plus" size="small" />}
+                      aria-label={language.t("command.provider.connect")}
+                      onClick={connect}
+                    />
+                  </Tooltip>
+                </Show>
                 <Tooltip placement="top" gutter={4} value={language.t("dialog.model.manage")} ignoreSafeArea={false}>
                   <IconButton
                     variant="ghost-muted"
@@ -1036,7 +983,7 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
             key={(row) => row.id}
             section={(row) => row.group.category}
             header={(row) => (
-              <span data-slot="model-dialog-header-label" class="flex min-w-0 items-center gap-1.5">
+              <span class="flex min-w-0 items-center gap-1.5">
                 <span class="min-w-0 truncate">{row.group.title ?? labels.name(row.item.provider)}</span>
                 <Show when={!row.group.title && labels.workspace(row.item.provider)}>
                   {(workspace) => <Badge class="shrink-0">{workspace()}</Badge>}
@@ -1045,6 +992,7 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
             )}
             empty={language.t("dialog.model.empty")}
             onSelect={(row) => choose(row.item)}
+            onScroll={follow}
             onKeyDown={onKeyDown}
           >
             {(row, attrs) => <Row model={row()} attrs={attrs} />}
@@ -1110,8 +1058,8 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
               {/* The full name, "Workspace / Provider", where a workspace badge tells the connections apart. */}
               <ModelDetails
                 model={item()}
+                comparison={controller.all().find((model) => modelKey(model) === controller.current())}
                 provider={labels.workspace(item().provider) ? item().provider.name : labels.name(item().provider)}
-                compact
                 standalone
                 usage={usage(item())}
               />

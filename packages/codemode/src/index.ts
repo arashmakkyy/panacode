@@ -20,3 +20,4 @@ export {
   type SuspendOptions,
 } from "./codemode.js"
 export { ToolError, toolError } from "./tool-error.js"
+export { createTextSearch, normalizeSearchText } from "./tool-runtime.js"

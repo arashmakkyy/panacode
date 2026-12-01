@@ -99,11 +99,7 @@ function showGoal(context: Plugin.Context, sessionID: string, goal: Accessor<Goa
   context.ui.dialog.show(() => <GoalDialog context={context} sessionID={sessionID} goal={goal} />)
 }
 
-function GoalDialog(props: {
-  context: Plugin.Context
-  sessionID: string
-  goal: Accessor<Goal.State | undefined>
-}) {
+function GoalDialog(props: { context: Plugin.Context; sessionID: string; goal: Accessor<Goal.State | undefined> }) {
   const theme = useTheme().surface("dialog")
   const goal = props.goal
   const run = (text: "pause" | "resume" | "clear") => {
@@ -161,7 +157,9 @@ function GoalDialog(props: {
               <text fg={goalColor(theme, current())} wrapMode="none">
                 ◎ {current().status === "active" ? "Active" : current().status === "paused" ? "Paused" : "Met"}
               </text>
-              <Show when={current().reason}>{(reason) => <text fg={theme.text.muted}>{reason()}</text>}</Show>
+              <Show when={current().summary ?? current().reason}>
+                {(detail) => <text fg={theme.text.muted}>{detail()}</text>}
+              </Show>
             </box>
           </box>
         </DialogLayout>

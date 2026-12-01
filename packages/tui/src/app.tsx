@@ -65,6 +65,10 @@ import { PermissionProvider } from "./context/permission"
 import { DialogModel } from "./component/dialog-model"
 import { useConnected } from "./component/use-connected"
 import { DialogMcp } from "./component/dialog-mcp"
+import { DialogAutomationBudget } from "./feature-plugins/panacode/automation-budget"
+import { DialogPanacodeCatalog } from "./feature-plugins/panacode/catalog"
+import { DialogPanacodeMemory } from "./feature-plugins/panacode/memory"
+import { DialogPanacodeResearch } from "./feature-plugins/panacode/research"
 import { DialogUsage } from "./component/usage"
 import { DialogStatus } from "./component/dialog-status"
 import { DialogConfig } from "./component/dialog-config"
@@ -640,14 +644,14 @@ function App() {
     if (!terminalTitleEnabled()) return
 
     if (route.data.type === "home") {
-      setTerminalTitle(renderer, "OpenCode")
+      setTerminalTitle(renderer, "Panacode")
       return
     }
 
     if (route.data.type === "session") {
       const title = session?.title
       if (!title || isFallbackTitle(title)) {
-        setTerminalTitle(renderer, "OpenCode")
+        setTerminalTitle(renderer, "Panacode")
         return
       }
 
@@ -955,6 +959,54 @@ function App() {
         },
       },
       {
+        name: "panacode.catalog",
+        title: "Panacode capabilities",
+        category: "Session",
+        enabled: route.data.type === "session",
+        slash: { name: "capabilities" },
+        run: () => {
+          if (route.data.type !== "session") return
+          const sessionID = route.data.sessionID
+          dialog.replace(() => <DialogPanacodeCatalog sessionID={sessionID} />)
+        },
+      },
+      {
+        name: "panacode.automation-budget",
+        title: "Automation budget",
+        category: "Session",
+        enabled: route.data.type === "session",
+        slash: { name: "budget" },
+        run: () => {
+          if (route.data.type !== "session") return
+          const sessionID = route.data.sessionID
+          dialog.replace(() => <DialogAutomationBudget sessionID={sessionID} />)
+        },
+      },
+      {
+        name: "panacode.memory",
+        title: "Project memory",
+        category: "Session",
+        enabled: route.data.type === "session",
+        slash: { name: "memory" },
+        run: () => {
+          if (route.data.type !== "session") return
+          const sessionID = route.data.sessionID
+          dialog.replace(() => <DialogPanacodeMemory sessionID={sessionID} />)
+        },
+      },
+      {
+        name: "panacode.research",
+        title: "Deep research",
+        category: "Session",
+        enabled: route.data.type === "session",
+        slash: { name: "research" },
+        run: () => {
+          if (route.data.type !== "session") return
+          const sessionID = route.data.sessionID
+          dialog.replace(() => <DialogPanacodeResearch sessionID={sessionID} />)
+        },
+      },
+      {
         name: "usage.show",
         title: "View usage",
         category: "Agent",
@@ -1063,7 +1115,7 @@ function App() {
         ? [
             {
               name: "opencode.update",
-              title: "Update OpenCode",
+              title: "Update Panacode",
               slash: { name: "update" },
               run: () => updater.open?.("manual"),
               category: "System",
@@ -1162,15 +1214,6 @@ function App() {
         slash: { name: "help" },
         run: () => {
           dialog.replace(() => <DialogHelp />)
-        },
-        category: "System",
-      },
-      {
-        name: "docs.open",
-        title: "Open docs",
-        run: () => {
-          openUrl("https://opencode.ai/docs").catch(() => {})
-          dialog.clear()
         },
         category: "System",
       },

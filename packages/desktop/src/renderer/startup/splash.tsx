@@ -1,94 +1,70 @@
-import { Splash } from "@opencode/ui/logo"
-import { Wordmark } from "@opencode/ui/wordmark"
-import type { Platform } from "@opencode/app/desktop"
-import { onCleanup, onMount, Show } from "solid-js"
+import { useLanguage, type Platform } from "@opencode/app/desktop"
+import { BrandMark, BrandWordmark, brand } from "@panacode/ui/brand"
+import { For, Show, onMount } from "solid-js"
+import type { OnboardingState } from "../onboarding/machine"
 import "./splash.css"
+
+// The splash renders the active brand pack from @panacode/ui/brand, so swapping
+// the pack (script/panacode-brand-apply.ts) re-skins it with no edits here.
+function SplashBrand(props: { large?: boolean }) {
+  return (
+    <div data-slot="startup-brand" data-size={props.large ? "large" : "default"}>
+      <div data-slot="startup-mark">
+        <BrandMark size={props.large ? 76 : 60} />
+      </div>
+      <div data-slot="startup-wordmark" aria-label={brand.name}>
+        <BrandWordmark height={props.large ? 34 : 28} />
+      </div>
+      <p data-slot="startup-tagline">{brand.tagline}</p>
+      <div data-slot="startup-progress" aria-hidden="true">
+        <span />
+      </div>
+    </div>
+  )
+}
 
 export function LoadingSplash(props: {
   deep: boolean
   firstLaunch: boolean
+  stage?: OnboardingState["status"]
   platform: Platform
   drawingPaused: boolean
   onDrawStart: () => void
   onDrawEnd: () => void
 }) {
-  onMount(() => {
-    if (!props.drawingPaused) return
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)")
+  const language = useLanguage()
+  const labels = ["panacode.startup.restore", "panacode.startup.project", "panacode.startup.draft"] as const
 
-    const start = () => {
-      if (document.visibilityState !== "visible" || !document.hasFocus()) return
-      props.onDrawStart()
-
-      if (motion.matches) props.onDrawEnd()
+  const progress = () => {
+    switch (props.stage) {
+      case "finishing":
+      case "seeding": return 1
+      case "drafting": return 2
+      case "done": return 3
+      default: return 0
     }
-
-    window.addEventListener("focus", start)
-    document.addEventListener("visibilitychange", start)
-    motion.addEventListener("change", start)
-    start()
-    onCleanup(() => {
-      window.removeEventListener("focus", start)
-      document.removeEventListener("visibilitychange", start)
-      motion.removeEventListener("change", start)
-    })
-  })
-
-  const titlebarHeight = () => {
-    const zoom = props.platform.webviewZoom?.() ?? 1
-
-    if (props.platform.os === "macos") return `max(36px, ${36 / zoom}px)`
-
-    if (props.platform.os === "windows")
-      return `max(36px, env(titlebar-area-height, ${44 / Math.min(Math.max(zoom, 0.25), 1)}px))`
-
-    return "36px"
   }
 
+  onMount(() => {
+    // No wordmark draw animation: the brand lockup shows immediately.
+    props.onDrawStart()
+    props.onDrawEnd()
+  })
+
   return (
-    <Show
-      when={props.firstLaunch}
-      fallback={
-        <div
-          data-component="startup-splash"
-          class="h-dvh w-screen flex flex-col items-center justify-center"
-          classList={{
-            "bg-v2-background-bg-deep": props.deep,
-            "bg-v2-background-bg-base": !props.deep,
-          }}
-        >
-          <Splash class="w-16 h-20 opacity-50 animate-pulse" />
-        </div>
-      }
+    <div
+      data-component={props.firstLaunch ? "first-launch-splash" : "startup-splash"}
+      data-deep={props.deep ? "" : undefined}
+      class="h-dvh w-screen"
     >
-      <div
-        data-component="first-launch-splash"
-        data-drawing={props.drawingPaused ? "pending" : "running"}
-        aria-hidden="true"
-        class="h-dvh w-screen bg-v2-background-bg-base"
-        style={{
-          // Match the default session's titlebar, panel insets, and wordmark position.
-          "padding-block-start": `calc(${titlebarHeight()} + ${props.platform.os === "windows" ? 1 : 8}px)`,
-          "padding-block-end": "8px",
-          "padding-inline": "32px",
-        }}
-        onAnimationEnd={(event) => {
-          if (event.animationName === "first-launch-wordmark-draw") props.onDrawEnd()
-        }}
-      >
-        <div class="relative size-full">
-          <div class="absolute inset-x-0 top-[25.375%]">
-            <div class="mx-auto w-full max-w-[720px]">
-              <Wordmark
-                outline
-                fade={false}
-                muted={false}
-                class="mx-auto block h-auto w-4/5 text-v2-icon-icon-faint opacity-50"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    </Show>
+      <SplashBrand large={props.firstLaunch} />
+      <Show when={props.firstLaunch && props.stage && props.stage !== "disposed"}>
+        <ol class="startup-checklist" aria-label={language.t("panacode.welcome.title")}>
+          <For each={labels}>{(label, i) => <li aria-current={i() === progress() ? "step" : undefined} data-done={i() < progress()}>
+            <i aria-hidden="true">{i() < progress() ? "✓" : ""}</i>{language.t(label)}
+          </li>}</For>
+        </ol>
+      </Show>
+    </div>
   )
 }

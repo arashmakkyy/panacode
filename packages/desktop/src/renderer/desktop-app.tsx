@@ -13,17 +13,16 @@ import {
   usePluginServers,
   useTabs,
   type LayoutRoute,
-  type Platform,
 } from "@opencode/app/desktop"
 import { useTheme } from "@opencode/ui/theme/context"
 import type { BaseRouterProps } from "@solidjs/router"
 import { createEffect, createMemo, createSignal, lazy, onCleanup, Show, Suspense, untrack } from "solid-js"
 import type { ElectronAPI } from "./api-types"
+import type { OnboardingState } from "./onboarding/machine"
 import { DesktopFirstLaunchOnboarding } from "./onboarding"
 import { createDesktopPlatform } from "./platform"
 import { bindDesktopMenu } from "./platform/menu"
 import { createSidecarResolver, localServerStartupError, sidecarHttp } from "./startup/initialization"
-import { preloadStoredLocale } from "./startup/locale"
 import {
   createStartupState,
   selectDrawingPaused,
@@ -35,7 +34,6 @@ import {
   selectSidecar,
   selectSplashDeep,
   selectStartupFailure,
-  selectStartupLocale,
   selectStartupRevealed,
   transitionStartup,
   type StartupEffect,
@@ -50,6 +48,7 @@ const offline = { url: "http://127.0.0.1:0" }
 const MigrationStatus = lazy(() => import("./migration-status").then((module) => ({ default: module.MigrationStatus })))
 
 export function DesktopApp(props: { api: ElectronAPI; version: string }) {
+  const [onboardingStage, setOnboardingStage] = createSignal<OnboardingState["status"]>("waiting")
   const windowState = { id: props.api.getWindowID(), version: props.version }
   const initialUrl = getLastActiveUrl(windowState.id)
   const url = new URL(initialUrl, "http://localhost")
@@ -57,7 +56,6 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
 
   const startup = createStartupDriver({
     api: props.api,
-    platform,
     initialUrl,
     route: currentRoute(url.pathname, url.search),
     // The window was created with the answers the shell gate needs; only a fresh install, which has no
@@ -117,6 +115,7 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
           <AppInterface servers={servers()} router={router}>
             <DesktopStartupReady dispatch={startup.dispatch} />
             <DesktopFirstLaunchOnboarding
+              onStage={setOnboardingStage}
               api={props.api}
               initialUrl={initialUrl}
               pending={selectFirstLaunch(startup.state())}
@@ -138,7 +137,8 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
   return (
     <PlatformProvider value={platform}>
       <AppBaseProviders
-        locale={selectStartupLocale(startup.state())}
+        defaultColorScheme="system"
+        initialSystemMode={props.api.getWindowBootstrap().systemMode}
         onNativeTranslations={(bundle) => void props.api.setNativeTranslations(bundle).catch(() => undefined)}
         onThemeApplied={(mode, scheme) => {
           void props.api.setTitlebar({ mode, scheme })
@@ -157,6 +157,7 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
             }}
           >
             <LoadingSplash
+              stage={onboardingStage()}
               firstLaunch={selectFirstLaunchSplash(startup.state())}
               deep={selectSplashDeep(startup.state())}
               platform={platform}
@@ -174,7 +175,6 @@ export function DesktopApp(props: { api: ElectronAPI; version: string }) {
 /** Runs the window's startup machine for the owner's lifetime: its requests to main, its preloads and its timer. */
 function createStartupDriver(input: {
   readonly api: ElectronAPI
-  readonly platform: Platform
   readonly initialUrl: string
   readonly route: LayoutRoute
   readonly firstLaunch: boolean | undefined
@@ -183,7 +183,7 @@ function createStartupDriver(input: {
     initialUrl: input.initialUrl,
     route: input.route,
     firstLaunch: input.firstLaunch,
-    preview: import.meta.env.OPENCODE_TEST_ONBOARDING,
+    preview: import.meta.env.PANACODE_TEST_ONBOARDING,
     reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   })
 
@@ -220,13 +220,6 @@ function createStartupDriver(input: {
           console.error("[desktop-onboarding] first launch check failed", error)
           dispatch({ type: "first-launch.settled", pending: false })
         },
-      )
-
-    // A failed locale preload falls back to English; the language provider still hydrates from the store.
-    if (effect.type === "preload-locale")
-      return void preloadStoredLocale(input.platform).then(
-        (locale) => dispatch({ type: "locale.settled", locale }),
-        () => dispatch({ type: "locale.settled", locale: undefined }),
       )
 
     if (effect.type === "await-sidecar")
@@ -277,11 +270,10 @@ function DesktopEffects(props: { api: ElectronAPI }) {
   const theme = useTheme()
 
   createEffect(() => {
-    theme.themeId()
-    theme.mode()
+    const appearance = { id: theme.themeId(), mode: theme.mode(), scheme: theme.colorScheme() }
     const background = getComputedStyle(document.documentElement).getPropertyValue("--background-base").trim()
 
-    if (background) void props.api.setBackgroundColor(background)
+    if (background) void props.api.setBackgroundColor(background, appearance)
   })
 
   return null

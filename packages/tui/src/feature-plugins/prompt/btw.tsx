@@ -1,7 +1,8 @@
 import { Plugin } from "@opencode/plugin/tui"
+import { PanacodeSessionAssist } from "@opencode/schema/panacode-session-assist"
 import { TextAttributes, type ScrollBoxRenderable } from "@opentui/core"
 import { useKeyboard, useTerminalDimensions } from "@opentui/solid"
-import { createMemo, createSignal, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, Show } from "solid-js"
 import { Spinner } from "../../component/spinner"
 import { useConfig } from "../../config"
 import { useClipboard } from "../../context/clipboard"
@@ -20,6 +21,16 @@ const instructions = [
   "Answer directly and concisely in markdown from what you already know.",
   "Do not call any tools and do not take any actions.",
 ].join(" ")
+
+const reports = [
+  { kind: "session-summary", slash: "session-summary", title: "Session summary" },
+  { kind: "turn-summary", slash: "turn-summary", title: "Latest exchange summary" },
+  { kind: "recap", slash: "recap", title: "Session recap" },
+  { kind: "prompt-suggestion", slash: "suggest-prompt", title: "Suggested prompt" },
+] as const
+
+const unavailable = (error: unknown) =>
+  error !== null && typeof error === "object" && "type" in error && error.type === "rpc.unavailable"
 
 export default Plugin.define({
   id: "opencode.btw",
@@ -46,6 +57,48 @@ export default Plugin.define({
         const toast = useToast()
         // Dialogs render beside PluginProvider, so Answer cannot call usePlugin().
         const plugins = usePlugin()
+        const report = (
+          sessionID: string,
+          kind: PanacodeSessionAssist.Report,
+          question?: string,
+          automatic?: boolean,
+        ) => {
+          const location = context.data.session.get(sessionID)?.location
+          return context.client
+            .rpc(PanacodeSessionAssist.Definition)
+            .report(
+              { sessionID, kind, ...(question && { question }), ...(automatic && { automatic }) },
+              location ? { location } : undefined,
+            )
+        }
+        const display = (result: PanacodeSessionAssist.Result, title: string, question = "") => {
+          if (result.status !== "ready") {
+            toast.show({ message: result.text, variant: result.status === "rejected" ? "warning" : "info" })
+            return
+          }
+          context.ui.dialog.show(() => (
+            <Answer title={title} question={question} answer={result.text} markdown={plugins.markdown} />
+          ))
+          context.ui.dialog.set({ size: "large", centered: true })
+        }
+        let visited: string | undefined
+        createEffect(() => {
+          const route = context.ui.router.current()
+          if (route.type !== "session") {
+            visited = undefined
+            return
+          }
+          const session = context.data.session.get(route.sessionID)
+          if (!session || visited === session.id) return
+          visited = session.id
+          if (!session.time.idle || Date.now() - session.time.idle < 3 * 60 * 1000) return
+          void report(session.id, "recap", undefined, true)
+            .then((result) => {
+              if (visited === session.id && result.status === "ready")
+                toast.show({ message: result.text, variant: "info" })
+            })
+            .catch(() => undefined)
+        })
         context.keymap.layer(() => ({
           mode: "global",
           commands: [
@@ -66,18 +119,36 @@ export default Plugin.define({
                   input?.trim() || (await context.ui.dialog.prompt({ title: "/btw", placeholder: "Ask anything" }))
                 if (!question) return
                 setPending((count) => count + 1)
-                await context.client.session
-                  .generate({ sessionID: route.sessionID, prompt: [instructions, question].join("\n\n") })
-                  .then((result) => {
-                    context.ui.dialog.show(() => (
-                      <Answer question={question} answer={result.text.trim()} markdown={plugins.markdown} />
-                    ))
-                    context.ui.dialog.set({ size: "large", centered: true })
+                await report(route.sessionID, "side-question", question)
+                  .catch(async (cause: unknown) => {
+                    if (!unavailable(cause)) throw cause
+                    const result = await context.client.session.generate({
+                      sessionID: route.sessionID,
+                      prompt: [instructions, question].join("\n\n"),
+                    })
+                    return { status: "ready" as const, text: result.text.trim() }
                   })
+                  .then((result) => display(result, "/btw", question))
                   .catch((cause: unknown) => toast.error(cause))
                   .finally(() => setPending((count) => count - 1))
               },
             },
+            ...reports.map((item) => ({
+              id: "panacode.session-assist." + item.kind,
+              title: item.title,
+              group: "Session",
+              slash: { name: item.slash },
+              async run() {
+                const route = context.ui.router.current()
+                if (route.type !== "session") {
+                  toast.show({ message: "Open a session first", variant: "warning" })
+                  return
+                }
+                await report(route.sessionID, item.kind)
+                  .then((result) => display(result, item.title))
+                  .catch((cause: unknown) => toast.error(cause))
+              },
+            })),
           ],
         }))
         return null
@@ -87,6 +158,7 @@ export default Plugin.define({
 })
 
 export function Answer(props: {
+  title?: string
   question: string
   answer: string
   markdown: ReturnType<typeof usePlugin>["markdown"]
@@ -131,7 +203,7 @@ export function Answer(props: {
           gap={2}
           titleView={
             <text attributes={TextAttributes.BOLD} fg={theme.text.base} flexShrink={0}>
-              /btw
+              {props.title ?? "/btw"}
             </text>
           }
         >

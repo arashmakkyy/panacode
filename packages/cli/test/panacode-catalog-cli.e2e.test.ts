@@ -1,0 +1,107 @@
+import { expect, test } from "bun:test"
+import { PanacodeCapability } from "@opencode/schema/panacode-capability"
+import { Schema } from "effect"
+import path from "node:path"
+import { inventory } from "../../panacode-catalog/src/inventory"
+import { createStore, prepareCatalog } from "../../panacode-catalog/src/store"
+import { referenceMirrors } from "../../panacode-catalog/test/reference-mirrors"
+import { completion, eventually, fixture, model } from "./fixture/panacode-session"
+
+const sourceRoot = process.env.PANACODE_GROK_SOURCE_ROOT
+const browserSkill = "grok-54ce698ed5ee96893aa32fdd"
+const sameName = "grok-e01af074f3101608995bd3ca"
+const datadog = "grok-plugin-datadog"
+
+test.skipIf(!sourceRoot)(
+  "catalog CLI preserves Persian search, pinned selection, setup and rollback through a restart",
+  async () => {
+    if (!sourceRoot) throw new Error("The pinned Grok source checkouts are required")
+    const selected = inventory.skills.find((entry) => entry.id === browserSkill)
+    const datadogPlugin = inventory.plugins.find((entry) => entry.name === "datadog")
+    if (!selected || !datadogPlugin) throw new Error("The pinned acceptance fixtures are absent")
+    const sources = inventory.sources.filter((source) =>
+      [selected, datadogPlugin].some((item) => item.repository === source.repository && item.commit === source.commit),
+    )
+    await using app = await fixture(
+      () => completion("stop", { role: "assistant", content: "The selected skill was recorded." }),
+      { flags: "panacode_capabilities,panacode_automation_budget" },
+    )
+    const store = createStore(path.join(app.root, "data", "panacode", "capabilities"))
+    await prepareCatalog(store, { sources, skills: inventory.skills }, { mirrorFor: referenceMirrors(sourceRoot) })
+    await store.activate("fixture-revision-one", sources)
+    await store.activate("fixture-revision-two", sources)
+
+    const started = await app.boot(true)
+    const { api, url } = started
+    const { id: sessionID } = await api.session.create({
+      location: { directory: app.project },
+      title: "Catalog selection",
+      model: model(),
+      permissions: [{ action: "skill", resource: "*", effect: "allow" }],
+    })
+    await api.experimental.panacode.setAutomationBudget({ sessionID, limits: { calls: 3 } })
+
+    const cli = async (...args: string[]): Promise<unknown> => {
+      const process = Bun.spawn([processExec, "run", "src/index.ts", "capability", ...args, "--server", url], {
+        cwd: path.join(import.meta.dir, ".."),
+        env: app.env,
+        stdin: "ignore",
+        stdout: "pipe",
+        stderr: "pipe",
+      })
+      const [status, stdout, stderr] = await Promise.all([
+        process.exited,
+        new Response(process.stdout).text(),
+        new Response(process.stderr).text(),
+      ])
+      if (status !== 0) throw new Error("Capability CLI failed. " + stdout + "\n" + stderr)
+      return JSON.parse(stdout)
+    }
+
+    const page = Schema.decodeUnknownSync(PanacodeCapability.Page)
+    const results = page(await cli("search", "مرورگر", "--kind", "skill", "--limit", "100"))
+    const matches = results.entries.filter((item) => item.name === "browser-use")
+    expect(matches.map((item) => item.id)).toEqual(expect.arrayContaining([browserSkill, sameName]))
+    expect(new Set(matches.map((item) => item.path)).size).toBe(matches.length)
+    expect(await cli("show", browserSkill)).toMatchObject({
+      entry: {
+        id: browserSkill,
+        source: { repository: selected.repository, commit: selected.commit },
+        path: selected.path,
+      },
+    })
+    expect(await cli("show", datadog)).toMatchObject({
+      entry: { prepared: true, enabled: false },
+      connections: [expect.objectContaining({ setup: "datadog-site", transport: "http" })],
+    })
+    expect(await cli("prepare", browserSkill)).toMatchObject({ preparedSources: sources.length })
+    expect(await cli("enable", browserSkill)).toMatchObject({ id: browserSkill, enabled: true })
+    expect(await cli("run", browserSkill, "--session", sessionID, "--admit-only")).toEqual({
+      id: browserSkill,
+      sessionID,
+    })
+    expect(await cli("usage", sessionID)).toMatchObject({ spent: { calls: 0 }, limits: { calls: 3 } })
+    expect(await cli("disable", browserSkill)).toMatchObject({ id: browserSkill, enabled: false })
+    expect(await cli("rollback")).toMatchObject({ activeRelease: "fixture-revision-one" })
+
+    await started.kill()
+    const { api: restarted } = await app.boot(true)
+    const input = { location: { directory: app.project } }
+    expect((await restarted.experimental.panacode.status(input)).data.activeRelease).toBe("fixture-revision-one")
+    expect((await restarted.experimental.panacode.describe({ ...input, id: browserSkill })).data.enabled).toBe(false)
+    const history = await restarted.message.list({ sessionID, limit: 20 })
+    expect(history.data).toEqual([expect.objectContaining({ type: "skill", skill: browserSkill })])
+    expect(app.requests).toEqual([])
+    const prompt = "Continue using the selected browser skill."
+    await restarted.session.prompt({ sessionID, text: prompt })
+    const sent = await eventually(
+      async () => app.requests.find((request) => request.messages.some((message) => message.content === prompt)),
+      (request) => request !== undefined,
+    )
+    expect(JSON.stringify(sent)).toContain(selected.commit)
+    expect(JSON.stringify(sent)).not.toContain(sameName)
+  },
+  180_000,
+) // Two managed server boots, pinned source installation and physical CLI invocations.
+
+const processExec = process.execPath

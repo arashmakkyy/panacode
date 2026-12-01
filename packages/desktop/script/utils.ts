@@ -83,25 +83,31 @@ export function nodePtyPackage(target?: string) {
   return `@lydell/node-pty-${cli.os}-${cli.cpu}`
 }
 
-export async function downloadCliToResources(version = CLI_VERSION, dest = windowsify("resources/opencode-cli")) {
+export async function downloadCliToResources(version = CLI_VERSION, dest?: string) {
   const { $ } = await import("bun")
   const cli = getCurrentCli()
-  const directory = await mkdtemp(join(tmpdir(), "opencode-cli-"))
+  const packageName = cli.package.replace("@opencode/", "@panacode/")
+  const directory = await mkdtemp(join(tmpdir(), "panacode-cli-"))
+  const target = dest ?? resourceCliPath(cli.os)
 
   try {
-    await $`bun install --no-save --cwd ${directory} ${`${cli.package}@${version}`} ${`--os=${cli.os}`} ${`--cpu=${cli.cpu}`}`
-    await copyCliToResources(join(directory, "node_modules", cli.package), dest)
+    await $`bun install --no-save --cwd ${directory} ${`${packageName}@${version}`} ${`--os=${cli.os}`} ${`--cpu=${cli.cpu}`}`
+    await copyCliToResources(join(directory, "node_modules", packageName), target)
   } finally {
     await rm(directory, { recursive: true, force: true })
   }
 
-  console.log(`Copied ${cli.package}@${version} to ${dest}`)
+  console.log(`Copied ${packageName}@${version} to ${target}`)
 }
 
-export async function copyBuiltCliToResources(root: string, dest = windowsify("resources/opencode-cli")) {
+export async function copyBuiltCliToResources(root: string, dest?: string) {
   const cli = getCurrentCli()
   const directory = cli.package.replace("@opencode/", "")
-  await copyCliToResources(join(root, directory), dest)
+  await copyCliToResources(join(root, directory), dest ?? resourceCliPath(cli.os))
+}
+
+function resourceCliPath(os: string) {
+  return os === "win32" ? "resources/panacode-cli.exe" : "resources/panacode-cli"
 }
 
 // The package directory is an npm package: its package.json version is the string the executable
@@ -109,7 +115,7 @@ export async function copyBuiltCliToResources(root: string, dest = windowsify("r
 // 200 MB binary on first launch.
 async function copyCliToResources(pkg: string, dest: string) {
   const cli = getCurrentCli()
-  await copyFile(join(pkg, "bin", cli.os === "win32" ? "opencode.exe" : "opencode"), dest)
+  await copyFile(join(pkg, "bin", cli.os === "win32" ? "panacode.exe" : "panacode"), dest)
   await prepareCli(dest)
 
   const manifest = Option.getOrUndefined(
@@ -121,7 +127,7 @@ async function copyCliToResources(pkg: string, dest: string) {
 }
 
 export function versionFile(cli: string) {
-  return join(dirname(cli), "opencode-cli.version")
+  return join(dirname(cli), "panacode-cli.version")
 }
 
 async function prepareCli(dest: string) {

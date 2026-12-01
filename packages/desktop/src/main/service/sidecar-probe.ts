@@ -3,6 +3,7 @@ import path from "node:path"
 import { app } from "electron"
 import type { Endpoint } from "@opencode/client/service"
 import { CHANNEL } from "../constants"
+import { cliServiceRegistrationFile } from "./cli-service-file"
 
 // The main thread idles between showing the first window and evaluating the main bundle, waiting
 // for the renderer's asset requests. That slot is long enough to find out whether a compatible
@@ -16,7 +17,17 @@ export function startSidecarProbe() {
   const version = CHANNEL === "beta" ? undefined : bundledVersion()
 
   if (version === "") return
-  probe = import("@opencode/client/service").then(({ Service }) => Service.discover({ version })).catch(() => undefined)
+
+  const file = cliServiceRegistrationFile({
+    join: path.join,
+    home: app.getPath("home"),
+    cliVersion: version ?? "",
+    stateHome: process.env.XDG_STATE_HOME,
+  })
+
+  probe = import("@opencode/client/service")
+    .then(({ Service }) => Service.discover({ version, file }))
+    .catch(() => undefined)
 }
 
 /** The probe's result, once: a later connect must not adopt a service that may have exited since boot. */
@@ -29,7 +40,7 @@ export function takeSidecarProbe() {
 
 function bundledVersion() {
   try {
-    return readFileSync(path.join(process.resourcesPath, "opencode-cli.version"), "utf8").trim()
+    return readFileSync(path.join(process.resourcesPath, "panacode-cli.version"), "utf8").trim()
   } catch {
     return ""
   }

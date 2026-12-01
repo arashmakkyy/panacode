@@ -1,0 +1,2 @@
+/* Shell presentation lives in src/shell/shell.css so the component and the app stylesheet share one file. */
+@import "../shell/shell.css";

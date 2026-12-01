@@ -46,6 +46,7 @@ import { sessionTodos, todoFinished } from "./todos"
 import { useOpenSessionRoute } from "../session-identity-header"
 import { resolveSessionComposerSelection } from "./selection"
 import { composerModelLabelKey, composerModelLabels, composerProviderName } from "@/composer/model-label"
+import { modelDisplayName } from "@/providers/catalog/labels"
 import { useProviders } from "@/providers/catalog/providers"
 import { SubagentBar } from "./subagent-bar"
 import { createSessionRequestModel } from "../requests/model"
@@ -402,6 +403,7 @@ export function createActiveSessionRegion(input: {
       // Each timeline passes its own session and child flag, which a kept timeline holds while another is routed.
       timeline: (view: TimelineActionsView) =>
         createTimelineActions(view, {
+          retry: (target) => revert.retry(target.messageID, target.sessionID),
           revert: revertMessage,
           fork: forkMessage,
           pending: pendingSteer,
@@ -545,7 +547,7 @@ export function ActiveSessionComposerRegion(props: {
             providers.all(),
             providers.connected().map((provider) => provider.id),
           ),
-      name: label?.model ?? ref.id,
+      name: label?.model ?? modelDisplayName(ref.providerID, ref.id),
       variant: ref.variant,
     }
   }
@@ -568,6 +570,10 @@ export function ActiveSessionComposerRegion(props: {
               agent={info().agent}
               model={subagentModel()}
               status={subagentStatus()}
+              steps={() => props.session.history.messages().flatMap((message) =>
+                message.type === "assistant" ? message.content.flatMap((part) => part.type === "tool"
+                  ? [{ name: part.name, status: part.state.status }]
+                  : []) : []).slice(-6)}
               started={info().time.created}
               ended={subagentStatus() === "running" ? undefined : (info().time.idle ?? info().time.updated)}
               onBack={props.model.region.openParent}

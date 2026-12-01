@@ -1,3 +1,6 @@
+import { debugServerLogRoots } from "./panacode-log-roots"
+import { ProductIdentity } from "@opencode/util/product-identity"
+
 export * as DesktopLogging from "./logging"
 
 import log from "electron-log/main.js"
@@ -62,7 +65,7 @@ const serviceLayer = Layer.effect(
     yield* Effect.logInfo("app starting", {
       version: VERSION,
       packaged: app.isPackaged,
-      onboardingTest: process.env.OPENCODE_TEST_ONBOARDING === "1",
+      onboardingTest: process.env.PANACODE_TEST_ONBOARDING === "1",
       marks,
     })
     const fibers = yield* FiberSet.make()
@@ -266,7 +269,7 @@ function initCrashReporter(fs: FileSystem.FileSystem, path: Path.Path) {
 
 function writeDebugArchive(fs: FileSystem.FileSystem, path: Path.Path, netLogPath: string | undefined) {
   return Effect.gen(function* () {
-    const output = path.join(app.getPath("downloads"), `opencode-debug-${stamp()}.zip`)
+    const output = path.join(app.getPath("downloads"), `${ProductIdentity.slug}-debug-${stamp()}.zip`)
     yield* Effect.logInfo("exporting debug logs", { output })
 
     const files = [
@@ -348,9 +351,7 @@ function manifest(path: Path.Path, netLogPath: string | undefined) {
 }
 
 function serverLogRoots(path: Path.Path) {
-  const xdgData = process.env.XDG_DATA_HOME || path.join(homedir(), ".local", "share")
-
-  return [...new Set([path.join(xdgData, "opencode", "log"), path.join(app.getPath("userData"), "opencode", "log")])]
+  return debugServerLogRoots(path.join, homedir(), app.getPath("userData"), process.env.XDG_DATA_HOME)
 }
 
 type Entry = { name: string; path: string; offset: number } | { name: string; data: Uint8Array }

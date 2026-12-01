@@ -21,6 +21,9 @@ import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { Clock, Context, DateTime, Effect, Exit, Fiber, Layer, Result, Scope, Stream } from "effect"
 import { Agent } from "../agent.js"
 import { Bus } from "../bus.js"
+import { Flag } from "../flag.js"
+import { PanacodeAutomationBudget } from "../panacode/automation-budget.js"
+import { PanacodeCheckpoint } from "../panacode/checkpoint.js"
 import { Database } from "../database/database.js"
 import { llmClient } from "../effect/app-node-platform.js"
 import { Instructions } from "../instructions/index.js"
@@ -259,6 +262,28 @@ export const layer = Layer.effect(
     const catalog = yield* Model.Service
     const models = yield* SessionRunnerModel.Service
     const db = (yield* Database.Service).db
+    const flags = yield* Flag.Service
+    const automationBudget = PanacodeAutomationBudget.make(db)
+    const meter = <A, E, R>(
+      context: SessionContext.Loaded,
+      request: LLMRequest,
+      background: boolean,
+      run: Effect.Effect<A, E, R>,
+      usage: () => Usage | undefined,
+    ): Effect.Effect<A, E | Failure, R> =>
+      Effect.gen(function* () {
+        if ((!background && !context.session.parentID) || !(yield* flags.enabled("panacode_automation_budget")))
+          return yield* run
+        const tracked = yield* automationBudget
+          .meter(
+            { sessionID: context.session.id, kind: "compaction", model: context.model, maxTokens: request.maxTokens },
+            run,
+            usage,
+          )
+          .pipe(Effect.mapError((error): Failure => ({ error: PanacodeAutomationBudget.rejection(error) })))
+        if (Exit.isFailure(tracked.outcome)) return yield* Effect.failCause(tracked.outcome.cause)
+        return tracked.outcome.value
+      })
     const requests = yield* SessionModelRequest.Service
 
     const scope = yield* Scope.Scope
@@ -483,6 +508,10 @@ export const layer = Layer.effect(
 
       const previous = previousCompaction(messages)
       const prompt = buildPrompt(previous !== undefined, previous?.summary.includes(LEGACY_HEADING) ?? false)
+      const guidance = (yield* flags.enabled("panacode_agent_profiles"))
+        ? [Message.system(PanacodeCheckpoint.developer)]
+        : []
+      const promptSize = Token.estimate(prompt) + guidance.reduce((size, message) => size + estimateMessage(message), 0)
       const headings = SUMMARY_TEMPLATE.split("\n").filter((line) => line.startsWith("##"))
       const filled = (text: string) => text.split("\n").some((line) => headings.includes(line.trim()))
       const prepared = yield* prepare(context, messages, budget)
@@ -497,9 +526,9 @@ export const layer = Layer.effect(
       const send = (request: LLMRequest, size?: Estimate) =>
         Effect.gen(function* () {
           const prompted = fitOutput(
-            { ...request, messages: [...request.messages, Message.user(prompt)] },
+            { ...request, messages: [...request.messages, ...guidance, Message.user(prompt)] },
             context.model.limit,
-            size && { ...size, estimated: size.estimated + Token.estimate(prompt) },
+            size && { ...size, estimated: size.estimated + promptSize },
           )
           const reply = yield* stream(context, prompted, prepared.options, background)
           if (filled(reply.text)) return reply
@@ -507,7 +536,7 @@ export const layer = Layer.effect(
           const nudged = fitOutput(
             { ...prompted, messages: [...prompted.messages, Message.user(NUDGE)] },
             context.model.limit,
-            size && { ...size, estimated: size.estimated + Token.estimate(prompt) + Token.estimate(NUDGE) },
+            size && { ...size, estimated: size.estimated + promptSize + Token.estimate(NUDGE) },
           )
           const retry = yield* stream(context, nudged, prepared.options, background)
           if (filled(retry.text)) return retry
@@ -521,7 +550,7 @@ export const layer = Layer.effect(
           })
         })
 
-      const overhead = Token.estimate(prompt) + Token.estimate(NUDGE)
+      const overhead = promptSize + Token.estimate(NUDGE)
       // Automatic compaction starts past the ceiling, so the whole conversation is sent unchanged while the window can
       // still fit the summary. Below that, the history before the tail is sent instead, as before: unchanged when it fits,
       // which still reuses the cache for that shorter prefix, and as text otherwise. Dropping exchanges to make room
@@ -583,18 +612,41 @@ export const layer = Layer.effect(
         )
 
       const send = (request: LLMRequest) => {
+        let usage: Usage | undefined
         if (ai.canCompact(request, { mechanism: "trigger" })) {
           return Effect.gen(function* () {
             const history = yield* SessionHistory.load(db, context.session.id, "local").pipe(Effect.orDie)
             const retained = recentUserMessages(history, context.model, keep)
-            const response = yield* llm.compact(request, { ...prepared.options, mechanism: "trigger" })
+            const response = yield* meter(
+              context,
+              request,
+              false,
+              llm.compact(request, { ...prepared.options, mechanism: "trigger" }).pipe(
+                Effect.tap((response) =>
+                  Effect.sync(() => {
+                    usage = response.usage
+                  }),
+                ),
+              ),
+              () => usage,
+            )
             return yield* toResult([...retained, Message.assistant(response.checkpoint)], response.usage)
           })
         }
         if (ai.canCompact(request)) {
-          return llm
-            .compact(request, { mechanism: "endpoint", http: prepared.options.http })
-            .pipe(Effect.flatMap((response) => toResult(response.replacement, response.usage)))
+          return meter(
+            context,
+            request,
+            false,
+            llm.compact(request, { mechanism: "endpoint", http: prepared.options.http }).pipe(
+              Effect.tap((response) =>
+                Effect.sync(() => {
+                  usage = response.usage
+                }),
+              ),
+            ),
+            () => usage,
+          ).pipe(Effect.flatMap((response) => toResult(response.replacement, response.usage)))
         }
         return unsupported(`Native compaction is not supported for ${request.model.provider}/${request.model.route.id}`)
       }
@@ -796,7 +848,8 @@ export const layer = Layer.effect(
       const sessionID = context.session.id
       const unusable = (error: SessionError.Error) => Effect.fail<Failure>({ error })
 
-      return llm.stream(request, options).pipe(
+      let usage: Usage | undefined
+      const run = llm.stream(request, options).pipe(
         Stream.runFoldEffect(
           (): Streamed => ({ text: "" }),
           (streamed, event): Effect.Effect<Streamed, AIError | Failure> => {
@@ -807,6 +860,7 @@ export const layer = Layer.effect(
             }
 
             if (LLMEvent.is.stepFinish(event)) {
+              usage = event.usage
               return spend(sessionID, SessionUsage.record(event.usage, context.model.cost), background?.usage).pipe(
                 Effect.as(streamed),
               )
@@ -840,6 +894,7 @@ export const layer = Layer.effect(
           },
         ),
       )
+      return meter(context, request, background !== undefined, run, () => usage)
     }
 
     /**
@@ -961,7 +1016,16 @@ export const layer = Layer.effect(
 export const node = makeLocationNode({
   service: Service,
   layer,
-  deps: [Agent.node, Bus.node, Database.node, llmClient, Model.node, SessionModelRequest.node, SessionRunnerModel.node],
+  deps: [
+    Agent.node,
+    Bus.node,
+    Database.node,
+    llmClient,
+    Model.node,
+    SessionModelRequest.node,
+    SessionRunnerModel.node,
+    Flag.node,
+  ],
 })
 
 /**

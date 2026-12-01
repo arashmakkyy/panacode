@@ -14,6 +14,7 @@ import { formatKeybind, useCommand } from "@/shell/commands/command"
 import { useLanguage } from "@/runtime/i18n/language"
 import type { ComposerModel } from "./model"
 import type { ComposerModelLabel } from "./model-label"
+import { modelDisplayName } from "@/providers/catalog/labels"
 import {
   createModelChipState,
   selectModelChipPending,
@@ -42,7 +43,7 @@ export function Composer(props: {
     if (model) return model.name
     const key = selection.key()
 
-    if (key) return language.t("dialog.model.unavailable", { model: key.modelID })
+    if (key) return language.t("dialog.model.unavailable", { model: modelDisplayName(key.providerID, key.modelID) })
 
     return language.t("dialog.model.select.title")
   }
@@ -162,11 +163,11 @@ function ComposerModelControl(props: {
       <span class="flex min-w-0 whitespace-nowrap leading-4">
         <Show when={props.label.provider}>
           {(name) => (
-            <>
+            <span data-slot="composer-model-provider" class="contents">
               <bdi class="min-w-0 shrink-[2] truncate text-v2-text-text-faint">{name()}</bdi>
               <Slash />
               <span class="sr-only">{" / "}</span>
-            </>
+            </span>
           )}
         </Show>
         <bdi class="min-w-0 truncate">{props.label.model}</bdi>

@@ -3,6 +3,7 @@ import fs from "node:fs/promises"
 import os from "node:os"
 import path from "node:path"
 import { isolatedEnv } from "../fixture/environment"
+import { removeTemporaryTree } from "../fixture/tmpdir"
 
 type JsonRpcRequest = {
   readonly jsonrpc: "2.0"
@@ -46,6 +47,8 @@ type AcpProcess = {
 export async function createAcpFixture(
   options: {
     readonly respond?: (request: unknown) => string | Response | Promise<string | Response>
+    readonly capabilityFlag?: boolean
+    readonly executable?: string
   } = {},
 ) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "opencode-cli-acp-"))
@@ -59,7 +62,11 @@ export async function createAcpFixture(
     hostname: "127.0.0.1",
     port: 0,
     async fetch(request) {
-      if (request.method !== "POST" || new URL(request.url).pathname !== "/v1/chat/completions") {
+      const pathname = new URL(request.url).pathname
+      if (request.method === "GET" && pathname === "/v1/models") {
+        return Response.json({ data: [{ id: "test-model" }, { id: "second-model" }] })
+      }
+      if (request.method !== "POST" || pathname !== "/v1/chat/completions") {
         return new Response("Not found", { status: 404 })
       }
       const body: unknown = await request.json().catch(() => undefined)
@@ -71,7 +78,7 @@ export async function createAcpFixture(
       })
     },
   })
-  await Bun.write(path.join(config, "opencode.json"), JSON.stringify(verifierConfig(`http://127.0.0.1:${llm.port}/v1`)))
+  await Bun.write(path.join(config, "panacode.json"), JSON.stringify(verifierConfig(`http://127.0.0.1:${llm.port}/v1`)))
   await Bun.write(models, "{}")
 
   const processes = new Set<AcpProcess>()
@@ -81,12 +88,21 @@ export async function createAcpFixture(
     llm: { requests },
     spawn() {
       const acp = spawnAcp({
+        executable: options.executable,
         env: isolatedEnv(root, {
           USERPROFILE: root,
-          OPENCODE_CONFIG: undefined,
-          OPENCODE_CONFIG_CONTENT: undefined,
+          PANACODE_CONFIG: undefined,
+          PANACODE_CONFIG_CONTENT: undefined,
+          PANACODE_CONFIG_PROJECT_DISABLE: "1",
+          PANACODE_DISABLE_CLAUDE_CODE: "1",
           OPENCODE_DISABLE_AUTOUPDATE: "true",
-          OPENCODE_MODELS_PATH: models,
+          PANACODE_MODELS_PATH: models,
+          ...(options.capabilityFlag === undefined
+            ? {}
+            : {
+                PANACODE_FLAGS: options.capabilityFlag ? "panacode_capabilities" : "-panacode_capabilities",
+              }),
+          PANAAI_API_KEY: undefined,
         }),
       })
       processes.add(acp)
@@ -97,9 +113,7 @@ export async function createAcpFixture(
         [...processes].map((process) => process.close().catch(() => process[Symbol.asyncDispose]())),
       )
       const serverResults = await Promise.allSettled([llm.stop(true)])
-      const directoryResults = await Promise.allSettled([
-        fs.rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }),
-      ])
+      const directoryResults = await Promise.allSettled([removeTemporaryTree(root)])
       const failure = [...processResults, ...serverResults, ...directoryResults].find(
         (result): result is PromiseRejectedResult => result.status === "rejected",
       )
@@ -163,10 +177,11 @@ function verifierConfig(llmUrl: string) {
   }
   return {
     update: "disable",
-    model: "test/test-model",
+    model: "panaai/test-model",
     providers: {
-      test: {
-        name: "Test",
+      // The product overlay keeps only PanaAI. Use its ID with the fixture's streaming route.
+      panaai: {
+        name: "PanaAI fixture",
         package: "aisdk:@ai-sdk/openai-compatible",
         settings: { apiKey: "test-key", baseURL: llmUrl },
         models: {
@@ -186,8 +201,14 @@ function verifierConfig(llmUrl: string) {
   }
 }
 
-function spawnAcp(input: { readonly env: Record<string, string | undefined> }): AcpProcess {
-  const child = Bun.spawn([process.execPath, "run", "src/index.ts", "acp"], {
+function spawnAcp(input: {
+  readonly env: Record<string, string | undefined>
+  readonly executable?: string
+}): AcpProcess {
+  const command = input.executable
+    ? [path.resolve(input.executable), "acp"]
+    : [process.execPath, "run", "src/index.ts", "acp"]
+  const child = Bun.spawn(command, {
     cwd: path.join(import.meta.dir, "../.."),
     env: input.env,
     stdin: "pipe",
@@ -285,7 +306,11 @@ function spawnAcp(input: { readonly env: Record<string, string | undefined> }): 
     const message: JsonRpcRequest =
       params === undefined ? { jsonrpc: "2.0", id, method } : { jsonrpc: "2.0", id, method, params }
     return write(message).then(async () => {
-      const response = await take((message) => isResponse(message) && message.id === id, 20_000, `${method} response`)
+      const response = await take(
+        (message) => isResponse(message) && message.id === id,
+        method === "initialize" ? 60_000 : 20_000,
+        `${method} response`,
+      )
       if (!isResponse<T>(response)) throw new Error(`Invalid ACP response: ${JSON.stringify(response)}`)
       return response
     })

@@ -22,6 +22,7 @@ on:
         default: ""
         type: string
   push:
+    branches: [arc-redesign]
     tags:
       - "panacode-desktop-win-x64-r*"
 
@@ -41,7 +42,7 @@ jobs:
       run:
         shell: bash
     env:
-      OPENCODE_CHANNEL: prod
+      OPENCODE_CHANNEL: ${{ (github.ref == 'refs/heads/arc-redesign' || inputs.ref == 'arc-redesign') && !inputs.release_tag && 'dev' || 'prod' }}
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
       NODE_OPTIONS: --max-old-space-size=6144
       GH_TOKEN: ${{ github.token }}
@@ -49,13 +50,13 @@ jobs:
       - name: Check out
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
 
       - name: Resolve release
         id: meta
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; then
             tag="${GITHUB_REF_NAME}"
           elif [ -n "${{ inputs.release_tag }}" ]; then
             tag="panacode-desktop-win-x64-${{ inputs.release_tag }}"
@@ -97,6 +98,8 @@ jobs:
         run: bun run build
         env:
           OPENCODE_TARGET: windows-x64-baseline
+          # Use a separate service registration and port while the preview is installed beside stable.
+          OPENCODE_CHANNEL: ${{ env.OPENCODE_CHANNEL == 'dev' && 'arc-redesign' || env.OPENCODE_CHANNEL }}
 
       - name: Build desktop
         working-directory: packages/desktop
@@ -104,11 +107,25 @@ jobs:
         env:
           OPENCODE_TARGET: windows-x64
 
+      - name: Start the bundled preview alongside occupied Panacode and OpenCode ports
+        if: env.OPENCODE_CHANNEL == 'dev'
+        working-directory: packages/desktop
+        run: bun ./script/panacode-coexist-smoke.ts
+
       - name: Pack NSIS installer
         working-directory: packages/desktop
         run: bun run pack
         env:
           OPENCODE_TARGET: windows-x64
+
+      - name: Launch the packaged desktop and verify its service connection with both stable ports occupied
+        if: env.OPENCODE_CHANNEL == 'dev'
+        working-directory: packages/desktop
+        run: bun ./script/panacode-coexist-smoke.ts "dist/win-unpacked/Panacode Dev.exe"
+
+      - name: Exercise Windows installer directory isolation
+        working-directory: packages/desktop
+        run: bun test ./script/windows-installer.test.ts -t "a directory named after its app ID"
 
       - name: Checksum
         working-directory: dist/desktop

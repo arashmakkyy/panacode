@@ -12,6 +12,7 @@ import { fileURLToPath } from "url"
 import { Database } from "../database/database.js"
 import { Image } from "../image.js"
 import { Mime } from "../mime.js"
+import { ImportedSkills } from "../panacode/imported-skills.js"
 import { Plugin } from "../plugin/service.js"
 import { PluginHooks } from "../plugin/hooks.js"
 import { Skill } from "../skill.js"
@@ -32,12 +33,18 @@ export type Input = {
 }
 
 export const prepare = Effect.fn("SessionPrompt.prepare")(function* (request: {
+  data: string
   session: Session.Info
   messageID: SessionMessage.ID
   input: Input
 }) {
   const fs = yield* FSUtil.Service
-  yield* Plugin.awaitActivation
+  if (
+    !request.input.skills?.length ||
+    request.input.skills.some((attachment) => !ImportedSkills.matches(attachment.id))
+  ) {
+    yield* Plugin.awaitActivation
+  }
   const hooks = yield* PluginHooks.Service
   const event = yield* hooks.trigger("session", "prompt", {
     sessionID: request.session.id,
@@ -52,9 +59,7 @@ export const prepare = Effect.fn("SessionPrompt.prepare")(function* (request: {
     delivery: request.input.delivery ?? "steer",
   })
   const input = event.prompt
-  const files = input.files
-    ? yield* Effect.forEach(input.files, materializeAttachment, { concurrency: 8 })
-    : undefined
+  const files = input.files ? yield* Effect.forEach(input.files, materializeAttachment, { concurrency: 8 }) : undefined
   const requested = input.skills
   const selected = yield* Effect.gen(function* () {
     if (!requested?.length) return undefined
@@ -64,6 +69,20 @@ export const prepare = Effect.fn("SessionPrompt.prepare")(function* (request: {
       Effect.gen(function* () {
         const name = prepared.get(attachment.id)
         if (name !== undefined) return { id: attachment.id, name, mention: attachment.mention }
+        if (ImportedSkills.matches(attachment.id)) {
+          const imported = yield* ImportedSkills.loadForUser(request.data, attachment.id, {
+            sessionID: request.session.id,
+            agent: request.session.agent,
+          })
+          const preparedSkill = ImportedSkills.prepare(imported)
+          prepared.set(imported.info.id, imported.info.name)
+          return {
+            id: imported.info.id,
+            name: imported.info.name,
+            text: preparedSkill.output,
+            mention: attachment.mention,
+          }
+        }
         const skill = yield* skillService.get(attachment.id)
         if (!skill) return yield* new SkillNotFoundError({ skill: attachment.id })
         prepared.set(skill.id, skill.name)

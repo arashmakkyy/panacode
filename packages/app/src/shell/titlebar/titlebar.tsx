@@ -16,6 +16,7 @@ import { useSettings } from "@/settings/model"
 import { WindowsAppMenu } from "./windows-menu"
 import { createTitlebarHistory } from "./history"
 import { TitlebarTabStrip } from "@/shell/titlebar/tab-strip"
+import { SidebarBrand, TitlebarBrand, TitlebarFrame } from "@panacode/ui"
 import { macVerticalTrafficLights, SidebarToggle } from "@/shell/sidebar-toggle"
 import { SidebarInbox } from "@/shell/titlebar/inbox"
 import { SidebarCustomized, type SidebarStripGrouping } from "@/shell/titlebar/sidebar-customized"
@@ -161,7 +162,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
   ])
 
   return (
-    <header
+    <TitlebarFrame
       data-slot="titlebar-v2"
       hidden={hideVerticalTitlebar()}
       classList={{
@@ -588,6 +589,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                 </Show>
                 <Show when={windows() && props.verticalTabs}>
                   <SidebarToggle />
+                  <TitlebarBrand />
                 </Show>
                 <Show when={!mobile() && !props.verticalTabs}>
                   {/* Pulls the first tab's avatar 10px from Search, past the row gap plus the tab's own inset. */}
@@ -712,7 +714,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                 class="flex h-7 shrink-0 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-4 text-v2-text-text-faint hover:bg-v2-background-bg-layer-02 focus-visible:outline-none focus-visible:bg-v2-background-bg-layer-02"
                                 onClick={() => {
                                   closeMobileTabs()
-                                  platform.openExternal("https://opencode.ai/desktop-feedback")
+                                  openSettings()
                                 }}
                               >
                                 <Icon name="help" size="small" />
@@ -791,14 +793,19 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                     aria-hidden="true"
                                   />
                                 </Show>
-                                <Show when={homeInSidebarHeader()} fallback={<div class="flex-1" />}>
-                                  <div class="min-w-0 flex-1">{homeButton(true)}</div>
+                                {/* panacode: the sidebar header carries the brand; Home moves into the action list. On Linux
+                                    the titlebar is hidden with vertical tabs, so the app menu moves here with it. */}
+                                <Show when={linux()}>
+                                  <WindowsAppMenu command={command} platform={platform} />
                                 </Show>
+                                <div class="min-w-0 flex-1">
+                                  <SidebarBrand />
+                                </div>
                                 <SidebarToggle handoff="out" />
                               </div>
                             </Show>
-                            <div class="flex w-full shrink-0 flex-col gap-[3px]">
-                              <Show when={!homeInSidebarHeader()}>{homeButton(true)}</Show>
+                            <div data-slot="sidebar-actions" class="flex w-full shrink-0 flex-col gap-[3px]">
+                              {homeButton(true)}
                               {searchButton(true)}
                               <RecentlyClosedTabsMenu
                                 vertical
@@ -849,6 +856,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
           }}
         </Match>
       </Switch>
-    </header>
+    </TitlebarFrame>
   )
 }

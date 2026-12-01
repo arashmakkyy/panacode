@@ -54,6 +54,7 @@ import { noticeEvent, toolEvent } from "./events"
 import { trackNestedRails } from "./nested-rail"
 import { contentEntries, createNextTimelineProjection, resolveContent, workedDuration } from "./projection"
 import { contentOpens, diffOpens, goal as goalMessage, movedInPlace, thoughtOpens, toolRule } from "./rules"
+import { setToolTurn, timelineOverride } from "./overrides"
 import { Separator } from "./separator"
 import { timelineGaps } from "./spacing"
 import { AssistantContent } from "./tools/assistant-content"
@@ -342,6 +343,7 @@ export function createNextTimelineRowRenderer(input: {
 
           if (content?.type === "tool") {
             patchPartKeys.set(content, `${ref.messageID}:${ref.partID}`)
+            setToolTurn(content, row().userMessageID)
 
             return [content]
           }
@@ -381,7 +383,7 @@ export function createNextTimelineRowRenderer(input: {
 
       return (
         <div class="contents" data-notices-only={parts().every((part) => part.type === "notice") ? "" : undefined}>
-          <ContextGroup
+          <Dynamic component={timelineOverride("ContextGroup") ?? ContextGroup}
             parts={parts()}
             patchGroupKey={(tools) => {
               const parts = tools.map((tool) => patchPartKeys.get(tool)!)
@@ -489,7 +491,7 @@ export function createNextTimelineRowRenderer(input: {
       })
 
       return (
-        <FileGroup
+        <Dynamic component={timelineOverride("FileGroup") ?? FileGroup}
           tools={tools()}
           fileOpen={(path) =>
             input.disclosure.value(`${row().group.key}:file:${path}`) ?? diffOpens(input.timelineDetail())
@@ -529,7 +531,9 @@ export function createNextTimelineRowRenderer(input: {
     const turnSourcesValue = createMemo(() => {
       const current = ref()
 
-      if (!sourcesHost?.enabled || !current || copyContentID(row().userMessageID) !== current.partID) return undefined
+      // panacode: an overriding reply footer shows sources without the upstream sources host.
+      if (!(sourcesHost?.enabled || timelineOverride("TextFooter")) || !current || copyContentID(row().userMessageID) !== current.partID)
+        return undefined
 
       const value = turnSources(
         input.projection.assistantMessagesByParent().get(row().userMessageID) ?? emptyAssistantMessages,
@@ -571,6 +575,11 @@ export function createNextTimelineRowRenderer(input: {
                 turnTokensPerSecond={turnTokensPerSecond()}
                 sources={turnSourcesValue()}
                 onOpenSources={() => sourcesHost?.open(row().userMessageID)}
+                onRetry={
+                  input.actions?.retry && latestSent() === row().userMessageID
+                    ? () => input.actions!.retry!({ sessionID: input.sessionID(), messageID: row().userMessageID })
+                    : undefined
+                }
                 defaultOpen={defaultOpen()}
                 toolOpen={input.disclosure.value(disclosureKey()) ?? defaultOpen()}
                 onToolOpenChange={(open) => input.disclosure.set(disclosureKey(), open)}
@@ -1194,7 +1203,7 @@ export function createNextTimelineRowRenderer(input: {
       return (
         <Frame row={current()}>
           <div data-slot="session-turn-message-container" class={`w-full ${padding()}`}>
-            <div data-slot="session-turn-assistant-content" aria-hidden={phase(current().userMessageID).live}>
+            <div data-slot="session-turn-assistant-content" aria-live="off">
               {content}
             </div>
           </div>
@@ -1226,7 +1235,7 @@ export function createNextTimelineRowRenderer(input: {
             <div data-slot="session-turn-thinking-row" data-live-slot="">
               <Show when={content()}>
                 {(content) => (
-                  <ThoughtRow
+                  <Dynamic component={timelineOverride("ThoughtRow") ?? ThoughtRow}
                     id={current().ref.partID}
                     content={content()}
                     streaming

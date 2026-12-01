@@ -7,6 +7,25 @@ import { optional } from "./schema.js"
 export const Status = Schema.Literals(["active", "paused", "complete"])
 export type Status = typeof Status.Type
 
+export const Kind = Schema.Literals(["code-change", "analysis", "research"])
+export const Plan = Schema.Struct({
+  kind: Kind,
+  criteria: Schema.Array(Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(500))).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(6),
+  ),
+})
+export type Plan = typeof Plan.Type
+const Check = Schema.Struct({
+  criterion: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
+  receipts: Schema.Array(Schema.String).check(Schema.isMinLength(1), Schema.isMaxLength(8)),
+})
+export const Verification = Schema.Struct({
+  reason: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(1000)),
+  checks: Schema.Array(Check).check(Schema.isMaxLength(6)),
+})
+export type Verification = typeof Verification.Type
+
 export interface State extends Schema.Schema.Type<typeof State> {}
 export const State = Schema.Struct({
   id: Schema.String,
@@ -14,6 +33,16 @@ export const State = Schema.Struct({
   status: Status,
   /** Why the goal last changed: the reviewer's reason, or what paused it. */
   reason: optional(Schema.String),
+  /** The criteria chosen before implementation. They remain fixed until the user sets a new goal. */
+  plan: optional(Plan),
+  /** The accepted checks reference recorded tool results in the Session history. */
+  verification: optional(Verification),
+  /** Last actionable verification finding, even if the run is subsequently paused. */
+  lastGap: optional(Schema.String),
+  verificationFailures: optional(Schema.Number),
+  summary: optional(Schema.String),
+  /** Identifies work started by the last explicit start or resume, including results from in-flight reviews. */
+  runID: optional(Schema.String),
   /** Continuations sent since the goal was set or last resumed. */
   rounds: Schema.Number,
   /** A backstop for loops that stall detection misses. */

@@ -19,7 +19,6 @@ import { Composer } from "@/composer/composer"
 import { ComposerDropzone } from "@/composer/dropzone"
 import type { ComposerModel } from "@/composer/model"
 import {
-  PromptProjectAddButton,
   type PromptProject,
   type PromptProjectController,
 } from "@/new-session/project/selector"
@@ -42,7 +41,8 @@ import {
 import { NewSessionBranch } from "./workspace/selector"
 import { NewSessionBrickBreaker } from "./brick-breaker"
 import { NewSessionPinBoard } from "./pin-board"
-import { NewSessionWordmark } from "./wordmark"
+import { PanacodeNewSessionHero, PanacodeNewSessionSuggestions } from "./panacode-hero"
+import { ProjectWelcome } from "./project/welcome"
 import {
   createWordmarkState,
   selectBrickBreaker,
@@ -76,7 +76,7 @@ export function NewSessionView(props: {
   const settings = useSettings()
 
   const [wordmark, setWordmark] = createSignal(createWordmarkState(false))
-  const [logo, setLogo] = createSignal<HTMLDivElement>()
+  const [logo] = createSignal<HTMLDivElement>()
 
   const dispatchWordmark = (event: WordmarkEvent) =>
     untrack(() => {
@@ -106,22 +106,17 @@ export function NewSessionView(props: {
       <div
         ref={panel}
         data-component="new-session"
-        class="relative isolate flex-1 min-h-0 overflow-hidden rounded-[10px] bg-v2-background-bg-base shadow-[var(--v2-elevation-raised)]"
+        class="relative isolate flex-1 min-h-0 overflow-y-auto overflow-x-hidden rounded-[10px] bg-v2-background-bg-base shadow-[var(--v2-elevation-raised)]"
       >
         <ComposerDropzone
           active={props.composer.state.drag === "active"}
           input={props.composer.model.selection.current()?.capabilities.input}
         />
-        <div class="absolute inset-x-0 top-[25.375%] flex justify-center px-6">
+        <div data-slot="new-session-content" class="flex justify-center px-3 sm:px-6">
           <div class={NEW_SESSION_CONTENT_WIDTH}>
-            <NewSessionWordmark
-              ref={setLogo}
-              state={wordmark}
-              onEvent={dispatchWordmark}
-              play
-              sound={settings.sounds.interfaceEnabled}
-            />
-            <div class="mt-8 flex flex-col gap-3">
+            {/* panacode: brand hero replaces the upstream pixel wordmark (and its easter-egg games). */}
+            <PanacodeNewSessionHero />
+            <div class="flex flex-col gap-3">
               <div data-slot="new-session-composer" class="flex flex-col gap-1">
                 <div class="relative z-10">
                   <Composer model={props.composer} />
@@ -147,7 +142,10 @@ export function NewSessionView(props: {
                 </Show>
               </div>
               <Show when={props.project.empty()}>
-                <PromptProjectAddButton controller={props.project} />
+                <ProjectWelcome controller={props.project} />
+              </Show>
+              <Show when={!props.project.empty()}>
+                <PanacodeNewSessionSuggestions onPick={props.composer.appendSuggestion} />
               </Show>
             </div>
           </div>
@@ -225,7 +223,7 @@ function NewSessionTips(props: { selection: ComposerModel["model"]["selection"];
 
   return (
     <Show when={presence.present()}>
-      <div class="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center px-10">
+      <div class="pointer-events-none flex justify-center px-4 py-4">
         <div
           ref={setRef}
           data-component="new-session-tip"

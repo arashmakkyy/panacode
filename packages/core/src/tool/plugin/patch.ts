@@ -13,6 +13,8 @@ import { FileMutation } from "../../file-mutation.js"
 import { Location } from "../../location.js"
 import { FileAccess } from "../../file-access.js"
 import { Patch } from "@opencode/util/patch"
+import { Flag } from "../../flag.js"
+import { PanacodeAgentProfiles } from "../../panacode/agent-profiles.js"
 import { Permission } from "../../permission.js"
 import DESCRIPTION from "../patch.txt"
 import GRAMMAR from "../patch-grammar.txt"
@@ -57,6 +59,7 @@ export const Plugin = {
     const formatter = yield* Formatter.Service
     const location = yield* Location.Service
     const permission = yield* Permission.Service
+    const flags = yield* Flag.Service
 
     yield* ctx.tool
       .transform((editor) =>
@@ -290,10 +293,12 @@ export const Plugin = {
       .pipe(Effect.orDie)
 
     const hook = (event: SessionHooks["context"]) =>
-      Effect.sync(() => {
+      Effect.gen(function* () {
         const usePatch =
           event.model.id.includes("gpt-") && !event.model.id.includes("oss") && !event.model.id.includes("gpt-4")
-        if (usePatch) {
+        const explicitPatch =
+          event.agent === PanacodeAgentProfiles.patch && (yield* flags.enabled("panacode_agent_profiles"))
+        if (usePatch || (explicitPatch && Object.hasOwn(event.tools, "patch"))) {
           delete event.tools.edit
           delete event.tools.write
           return

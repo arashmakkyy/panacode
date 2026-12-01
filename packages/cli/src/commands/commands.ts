@@ -26,6 +26,11 @@ export const Server = GlobalFlag.Setting("server")({
 })
 
 const ServerFlags = [Standalone, Server] as const
+const CapabilityPage = {
+  kind: Flag.Literals("kind", ["skill", "plugin"]).pipe(Flag.optional),
+  cursor: Flag.String("cursor").pipe(Flag.optional),
+  limit: Flag.Int("limit").pipe(Flag.optional),
+}
 
 declare const OPENCODE_CLI_NAME: string | undefined
 
@@ -46,13 +51,13 @@ const PermissionParams = {
   ),
 }
 
-const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME : "opencode", {
-  description: "OpenCode command line interface",
+const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME : "panacode", {
+  description: "Panacode command line interface",
   params: {
     ...ServerParams,
     ...PermissionParams,
     directory: Argument.String("directory").pipe(
-      Argument.withDescription("Directory to start OpenCode in"),
+      Argument.withDescription("Directory to start Panacode in"),
       Argument.optional,
     ),
     continue: Flag.Boolean("continue").pipe(
@@ -69,7 +74,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
   },
   commands: [
     Spec.make("upgrade", {
-      description: "Upgrade OpenCode to the latest or a specific version",
+      description: "Upgrade Panacode to the latest or a specific version",
       aliases: ["update"],
       params: {
         target: Argument.String("target").pipe(
@@ -84,7 +89,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
       },
     }),
     Spec.make("uninstall", {
-      description: "Uninstall OpenCode, keeping session data, configuration, and state",
+      description: "Uninstall Panacode, keeping session data, configuration, and state",
       params: {
         dryRun: Flag.Boolean("dry-run").pipe(
           Flag.withDescription("Show what would be removed without removing"),
@@ -157,6 +162,69 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
                 "Print only one path: db, home, data, config, cache, state, tmp, bin, log, repos",
               ),
               Argument.optional,
+            ),
+          },
+        }),
+      ],
+    }),
+    Spec.make("capability", {
+      description: "Inspect and configure Panacode capabilities",
+      globalFlags: ServerFlags,
+      commands: [
+        Spec.make("list", { description: "List the Panacode catalog", params: CapabilityPage }),
+        Spec.make("search", {
+          description: "Search the Panacode catalog",
+          params: { query: Argument.String("query"), ...CapabilityPage },
+        }),
+        Spec.make("show", {
+          description: "Show the pinned source and setup of a capability",
+          params: { id: Argument.String("id") },
+        }),
+        Spec.make("status", { description: "Show the active catalog release and preparation status" }),
+        Spec.make("prepare", {
+          description: "Prepare one capability or the entire pinned catalog",
+          params: { id: Argument.String("id").pipe(Argument.optional) },
+        }),
+        Spec.make("enable", {
+          description: "Enable a prepared capability",
+          params: { id: Argument.String("id") },
+        }),
+        Spec.make("disable", {
+          description: "Disable a capability",
+          params: { id: Argument.String("id") },
+        }),
+        Spec.make("run", {
+          description: "Invoke a skill or plugin command in a Session",
+          params: {
+            id: Argument.String("id"),
+            sessionID: Flag.String("session"),
+            command: Flag.String("command").pipe(Flag.optional),
+            text: Flag.String("text").pipe(Flag.optional),
+            admitOnly: Flag.Boolean("admit-only").pipe(
+              Flag.withDescription("Admit the skill without starting model execution"),
+              Flag.withDefault(false),
+            ),
+          },
+        }),
+        Spec.make("usage", {
+          description: "Show the Session's automation usage",
+          params: { sessionID: Argument.String("session") },
+        }),
+        Spec.make("rollback", { description: "Restore the previous Panacode catalog release" }),
+        Spec.make("wait", {
+          description: "Wait up to five seconds for a pinned capability source to become ready",
+          params: { id: Argument.String("id") },
+        }),
+        Spec.make("datadog", {
+          description: "Select a site and enable the Datadog marketplace plugin",
+          params: {
+            site: Argument.String("site").pipe(
+              Argument.withDescription("Datadog site: us1, us3, us5, eu, ap1, ap2, uk1"),
+              Argument.optional,
+            ),
+            status: Flag.Boolean("status").pipe(
+              Flag.withDescription("Show the current site and available choices"),
+              Flag.withDefault(false),
             ),
           },
         }),
@@ -398,7 +466,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
       },
     }),
     Spec.make("run", {
-      description: "Run OpenCode with a message",
+      description: "Run Panacode with a message",
       globalFlags: ServerFlags,
       params: {
         message: Argument.String("message").pipe(

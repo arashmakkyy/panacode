@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test"
 
-const port = Number(process.env.PLAYWRIGHT_PORT ?? 3000)
+const port = Number(process.env.PLAYWRIGHT_PORT ?? 4187)
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${port}`
 
@@ -18,7 +18,7 @@ if (built) {
 
 const serverHost = process.env.PLAYWRIGHT_SERVER_HOST ?? "127.0.0.1"
 
-const serverPort = process.env.PLAYWRIGHT_SERVER_PORT ?? "4096"
+const serverPort = process.env.PLAYWRIGHT_SERVER_PORT ?? "4186"
 
 const command = built
   ? `bun run build && bun e2e/utils/serve.ts --host 127.0.0.1 --port ${port}`
@@ -52,7 +52,7 @@ export default defineConfig({
         env: {
           VITE_OPENCODE_TEST_FIXTURES: "1",
           VITE_OPENCODE_SERVER_HOST: serverHost,
-          VITE_OPENCODE_SERVER_PORT: serverPort,
+          VITE_PANACODE_SERVER_PORT: serverPort,
         },
       },
   use: {

@@ -1,3 +1,4 @@
+import { cleanShellConfig } from "../../panacode/shell-path"
 import { confirm, intro, log, outro, spinner } from "@clack/prompts"
 import { Service } from "@opencode/client/effect/service"
 import { Global } from "@opencode/util/global"
@@ -14,7 +15,7 @@ import { errorMessage } from "../../util/error"
 export default Runtime.handler(
   Commands.commands.uninstall,
   Effect.fn("cli.uninstall")(function* (input) {
-    intro("Uninstall OpenCode")
+    intro("Uninstall Panacode")
     const fs = yield* FileSystem.FileSystem
     const global = yield* Global.Service
     const updater = yield* Updater.Service
@@ -29,7 +30,7 @@ export default Runtime.handler(
     const shell = method === "curl" ? yield* shellConfigs(global.home) : []
 
     log.info(`Installation method: ${method ?? "unknown"}`)
-    log.message("The following global files will be removed (shared by OpenCode versions and channels):")
+    log.message("The following global files will be removed (shared by Panacode versions and channels):")
     if (yield* fs.exists(global.cache)) log.info(`  Cache: ${global.cache}`)
     services.forEach((name) =>
       log.info(`  Stop background service and persistent terminals: ${path.join(global.state, name)}`),
@@ -91,7 +92,7 @@ export default Runtime.handler(
     )
     yield* Effect.forEach(shell, (file) =>
       fs.readFileString(file).pipe(
-        Effect.flatMap((content) => fs.writeFileString(file, cleanShellConfig(content))),
+        Effect.flatMap((content) => fs.writeFileString(file, cleanShellConfig(content, path.dirname(process.execPath)))),
         Effect.catch((error) => Effect.sync(() => errors.push(`Shell config ${file}: ${errorMessage(error)}`))),
       ),
     )
@@ -145,17 +146,8 @@ const shellConfigs = Effect.fnUntraced(function* (home: string) {
   const files = [...new Set(candidates[path.basename(process.env.SHELL || "bash")] ?? candidates.bash)]
   return yield* Effect.filter(files, (file) =>
     fs.readFileString(file).pipe(
-      Effect.map((content) => cleanShellConfig(content) !== content),
+      Effect.map((content) => cleanShellConfig(content, path.dirname(process.execPath)) !== content),
       Effect.orElseSucceed(() => false),
     ),
   )
 })
-
-function cleanShellConfig(content: string) {
-  const lines = content.split("\n")
-  const entry = (line: string) =>
-    /^(?:export PATH=|fish_add_path\s)/.test(line.trim()) && line.includes(".opencode/bin")
-  return lines
-    .filter((line, index) => !entry(line) && !(line.trim() === "# opencode" && entry(lines[index + 1] ?? "")))
-    .join("\n")
-}

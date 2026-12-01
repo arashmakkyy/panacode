@@ -1,12 +1,15 @@
 export * as GoalPlugin from "./goal.js"
 
 import { isContextOverflowFailure, Message } from "@opencode/ai/effect"
-import { define } from "@opencode/plugin/effect/plugin"
+import { define, type Context } from "@opencode/plugin/effect/plugin"
 import type { SessionIdleBackground } from "@opencode/plugin/effect/session"
 import { Goal } from "@opencode/schema/goal"
-import { Session } from "@opencode/schema/session"
 import { isExactRootFallback } from "@opencode/util/session-title-fallback"
 import { Cause, Clock, DateTime, Duration, Effect, FiberMap, Option, Schema, Stream } from "effect"
+import { Flag } from "../flag.js"
+import { PanacodeAutomationBudget } from "../panacode/automation-budget.js"
+import { PanacodeGoalWorkflow } from "../panacode/goal-workflow.js"
+import { Session } from "../session.js"
 import CONTINUATION from "./goal/continuation.txt"
 import JUDGE from "./goal/judge.txt"
 import KICKOFF from "./goal/kickoff.txt"
@@ -37,9 +40,19 @@ const decodeVerdict = Schema.decodeUnknownOption(Schema.fromJsonString(Verdict))
 
 const USAGE = "Usage: /goal <objective> | pause | resume | clear"
 
-export const Plugin = define({
-  id: "opencode.goal",
+export const Plugin = define({ id: "opencode.goal", effect: handler() })
+
+export const WorkflowPlugin = define({
+  id: Plugin.id,
   effect: Effect.fn(function* (ctx) {
+    const flags = yield* Flag.Service
+    const sessions = yield* Session.Service
+    yield* handler({ enabled: flags.enabled("panacode_goal_workflow"), sessions })(ctx)
+  }),
+})
+
+function handler(workflow?: { readonly enabled: Effect.Effect<boolean>; readonly sessions: Session.Interface }) {
+  return Effect.fn(function* (ctx: Context) {
     const read = Effect.fn("GoalPlugin.read")(function* (sessionID: string) {
       return Option.getOrUndefined(decodeState(yield* ctx.storage.get(PREFIX + sessionID)))
     })
@@ -62,7 +75,12 @@ export const Plugin = define({
     // re-reads first: a `/goal pause`, `clear` or new goal that landed since wins instead of being overwritten.
     const replace = Effect.fn("GoalPlugin.replace")(function* (sessionID: Session.ID, expected: State, next: State) {
       const current = yield* read(sessionID)
-      if (current?.id !== expected.id || current.updatedAt !== expected.updatedAt || current.status !== expected.status)
+      if (
+        current?.id !== expected.id ||
+        current.runID !== expected.runID ||
+        current.updatedAt !== expected.updatedAt ||
+        current.status !== expected.status
+      )
         return false
       yield* write(sessionID, next)
       return true
@@ -81,6 +99,35 @@ export const Plugin = define({
       read(sessionID).pipe(
         Effect.flatMap((goal) => (goal?.status === "active" ? settle(sessionID, goal, "paused", reason) : Effect.void)),
       )
+
+    const preparePlan = Effect.fn("GoalPlugin.preparePlan")(function* (sessionID: Session.ID, goal: State) {
+      if (!workflow || !goal.runID || goal.plan) return goal
+      const response = yield* workflow.sessions
+        .generate({
+          sessionID,
+          prompt: PanacodeGoalWorkflow.planner(goal.objective),
+          automationTask: { label: "Goal planner", runID: goal.runID },
+        })
+        .pipe(Effect.result)
+      if (response._tag === "Failure") {
+        yield* settle(
+          sessionID,
+          goal,
+          "paused",
+          response.failure instanceof PanacodeAutomationBudget.Rejected
+            ? response.failure.message
+            : "The goal planner could not produce a plan",
+        )
+        return
+      }
+      const plan = PanacodeGoalWorkflow.parsePlan(response.success.text)
+      if (!plan) {
+        yield* settle(sessionID, goal, "paused", "The goal planner returned no valid acceptance criteria")
+        return
+      }
+      const planned = { ...goal, plan, updatedAt: yield* Clock.currentTimeMillis }
+      if (yield* replace(sessionID, goal, planned)) return planned
+    })
 
     // One compaction per round when the reviewer's request is too large; a second overflow pauses instead. An entry
     // lives only until the reviewer answers or the goal pauses.
@@ -120,7 +167,15 @@ export const Plugin = define({
         wait:
           shells.length === 0 ? "" : '{"verdict":"wait","reason":"<the running shell whose result the goal needs>"}\n',
       })
-      const attempt = ctx.session.generate({ sessionID, prompt }).pipe(
+      const attempt = (
+        workflow && goal.plan && goal.runID
+          ? workflow.sessions.generate({
+              sessionID,
+              prompt,
+              automationTask: { label: "Goal judge", runID: goal.runID },
+            })
+          : ctx.session.generate({ sessionID, prompt })
+      ).pipe(
         Effect.map((result) => {
           const verdict = parseVerdict(result.text)
           // "wait" is only offered while a shell runs; without one, nothing would wake the Session to judge again.
@@ -145,6 +200,7 @@ export const Plugin = define({
       if (goal?.status !== "active") return
       if (goal.boot !== boot())
         return yield* settle(sessionID, goal, "paused", "The server restarted while the goal was active")
+      if (goal.runID && !goal.plan) return
       // The Session's own running subagent or image job wakes it with its notice, and the hook runs again then. A
       // grandchild reports to its own parent, so it would never wake this Session.
       if (
@@ -159,11 +215,30 @@ export const Plugin = define({
       const shells = background.flatMap((work) =>
         work.kind === "shell" && work.sessionID === sessionID ? [work.command] : [],
       )
-      const verdict = yield* judge(sessionID, goal, shells)
+      const review = yield* judge(sessionID, goal, shells)
+      const reviewed = yield* read(sessionID)
+      if (reviewed?.id !== goal.id || reviewed.runID !== goal.runID || reviewed.status !== "active") return
+      const plan = goal.plan
+      const runID = goal.runID
+      const proof =
+        workflow && runID && review !== "overflow" && review?.verdict === "done" && plan
+          ? yield* Effect.gen(function* () {
+              const history = yield* workflow.sessions.messages({ sessionID, order: "asc" })
+              const receipts = PanacodeGoalWorkflow.receipts(history, goal.id)
+              const response = yield* workflow.sessions.generate({
+                sessionID,
+                prompt: PanacodeGoalWorkflow.verifier(goal, plan, receipts),
+                automationTask: { label: "Goal verifier", runID },
+              })
+              return PanacodeGoalWorkflow.verify(response.text, plan, receipts)
+            })
+          : undefined
+      const verdict: Verdict | "overflow" | undefined =
+        proof?.status === "refuted" ? { verdict: "continue", reason: proof.reason } : review
       if (verdict !== "overflow") compacted.delete(sessionID)
       // `/goal pause`, `clear` or a new goal may have landed while the reviewer ran.
       const latest = yield* read(sessionID)
-      if (latest?.id !== goal.id || latest.status !== "active") return
+      if (latest?.id !== goal.id || latest.runID !== goal.runID || latest.status !== "active") return
       if (verdict === "overflow") {
         const key = `${latest.id}:${latest.rounds}`
         if (compacted.get(sessionID) === key) {
@@ -177,17 +252,55 @@ export const Plugin = define({
       }
       if (verdict === undefined)
         return yield* settle(sessionID, latest, "paused", "The goal reviewer gave no usable verdict")
+      if (proof?.status === "invalid")
+        return yield* settle(sessionID, latest, "paused", "The goal verifier gave no usable report")
       if (verdict.verdict === "wait") return
+      if (proof?.status === "verified" && workflow && runID) {
+        const closing = yield* workflow.sessions
+          .generate({
+            sessionID,
+            prompt: PanacodeGoalWorkflow.summarizer(latest, proof.report),
+            automationTask: { label: "Goal summarizer", runID },
+          })
+          .pipe(Effect.option)
+        const summary = Option.getOrUndefined(closing)?.text.trim().slice(0, 1500)
+        return yield* settle(
+          sessionID,
+          { ...latest, verification: proof.report, ...(summary && { summary }) },
+          "complete",
+          proof.report.reason,
+        )
+      }
       if (verdict.verdict === "done") return yield* settle(sessionID, latest, "complete", verdict.reason)
       if (verdict.verdict !== "continue") return yield* settle(sessionID, latest, "paused", verdict.reason)
 
       const stalled = sameReason(latest.reason, verdict.reason) || !(yield* usedTools(sessionID, latest.id))
       const stalls = stalled ? (latest.stalls ?? 0) + 1 : 0
+      const failures = proof?.status === "refuted" ? (latest.verificationFailures ?? 0) + 1 : 0
+      const feedback = proof?.status === "refuted" ? { lastGap: proof.reason, verificationFailures: failures } : {}
       if (stalls >= MAX_STALLS)
-        return yield* settle(sessionID, latest, "paused", `Not making progress: ${verdict.reason}`)
+        return yield* settle(sessionID, { ...latest, ...feedback }, "paused", `Not making progress: ${verdict.reason}`)
+
+      const advice =
+        workflow && runID && failures > 0 && failures % PanacodeGoalWorkflow.strategyInterval === 0
+          ? yield* workflow.sessions
+              .generate({
+                sessionID,
+                prompt: PanacodeGoalWorkflow.strategist(latest, verdict.reason),
+                automationTask: { label: "Goal strategist", runID },
+              })
+              .pipe(
+                Effect.map((reply) => reply.text.trim().slice(0, 1500)),
+                Effect.catchIf(
+                  (error) => !(error instanceof PanacodeAutomationBudget.Rejected),
+                  () => Effect.succeed(undefined),
+                ),
+              )
+          : undefined
 
       const next = {
         ...latest,
+        ...feedback,
         rounds: latest.rounds + 1,
         stalls,
         reason: verdict.reason,
@@ -197,13 +310,17 @@ export const Plugin = define({
       // No description: timelines hide the continuation, and the pinned goal shows that the loop is still running.
       yield* ctx.session.synthetic({
         sessionID,
-        text: continuation(next, [verdict.reason, verdict.next_step && `Next step: ${verdict.next_step}`]),
-        metadata: { source: "goal", goalID: next.id },
+        text: continuation(next, [verdict.reason, verdict.next_step && `Next step: ${verdict.next_step}`, advice]),
+        metadata: { source: "goal", goalID: next.id, ...(runID && { goalAutomationRunID: runID }) },
       })
     })
 
     yield* ctx.session.hook("experimental.idle", (event) =>
       idle(event.sessionID, event.background).pipe(
+        Effect.catchIf(
+          (error): error is PanacodeAutomationBudget.Rejected => error instanceof PanacodeAutomationBudget.Rejected,
+          (error) => pauseActive(event.sessionID, error.message),
+        ),
         Effect.catchCause((cause) =>
           Cause.hasInterruptsOnly(cause)
             ? Effect.interrupt
@@ -363,9 +480,13 @@ export const Plugin = define({
             }
             if (control === "resume") {
               if (goal?.status !== "paused") return yield* Effect.fail(new Error("No paused goal to resume."))
-              const resumed: State = {
+              const armed: State = {
                 id: goal.id,
                 objective: goal.objective,
+                ...(goal.plan && { plan: goal.plan }),
+                ...(goal.runID && { runID: crypto.randomUUID() }),
+                ...(goal.lastGap && { lastGap: goal.lastGap }),
+                ...(goal.verificationFailures !== undefined && { verificationFailures: goal.verificationFailures }),
                 status: "active",
                 // The resume continuation is the first round of the new budget.
                 rounds: 1,
@@ -373,10 +494,12 @@ export const Plugin = define({
                 boot: boot(),
                 updatedAt: yield* Clock.currentTimeMillis,
               }
-              yield* write(input.sessionID, resumed)
+              yield* write(input.sessionID, armed)
+              const resumed = yield* preparePlan(input.sessionID, armed)
+              if (!resumed) return
               return yield* ctx.session.synthetic({
                 sessionID: input.sessionID,
-                text: continuation(resumed, ["The user resumed the goal."]),
+                text: continuation(resumed, ["The user resumed the goal.", resumed.lastGap]),
                 metadata: { source: "goal", goalID: resumed.id },
               })
             }
@@ -389,16 +512,19 @@ export const Plugin = define({
               return yield* Effect.fail(
                 new Error(`A goal objective is limited to ${MAX_OBJECTIVE} characters (got ${text.length}).`),
               )
-            const created: State = {
+            const armed: State = {
               id: crypto.randomUUID(),
               objective: text,
+              ...(workflow && (yield* workflow.enabled) ? { runID: crypto.randomUUID() } : {}),
               status: "active",
               rounds: 0,
               maxRounds: MAX_ROUNDS,
               boot: boot(),
               updatedAt: yield* Clock.currentTimeMillis,
             }
-            yield* write(input.sessionID, created)
+            yield* write(input.sessionID, armed)
+            const created = yield* preparePlan(input.sessionID, armed)
+            if (!created) return
             const session = yield* ctx.session.get({ sessionID: input.sessionID })
             // Titles come from the first user message, and a notice kickoff is not one, so name the Session here.
             if (
@@ -408,7 +534,12 @@ export const Plugin = define({
               })
             )
               yield* ctx.session.update({ sessionID: input.sessionID, title: truncate(text, 60) })
-            const kickoff = render(KICKOFF, { objective: escape(text) })
+            const kickoff = [
+              render(KICKOFF, { objective: escape(text) }),
+              created.plan && PanacodeGoalWorkflow.planBlock(created.plan),
+            ]
+              .filter(Boolean)
+              .join("\n\n")
             const metadata = { source: "goal", goalID: created.id }
             const attached = [input.prompt.files, input.prompt.agents, input.prompt.skills].some(
               (items) => items !== undefined && items.length > 0,
@@ -433,13 +564,13 @@ export const Plugin = define({
           }).pipe(Effect.asVoid),
       })
     })
-  }),
-})
+  })
+}
 
 function continuation(goal: State, feedback: ReadonlyArray<string | undefined>) {
   return render(CONTINUATION, {
     objective: escape(goal.objective),
-    feedback: feedback.filter(Boolean).join("\n"),
+    feedback: [goal.plan && PanacodeGoalWorkflow.planBlock(goal.plan), ...feedback].filter(Boolean).join("\n"),
   })
 }
 
@@ -459,7 +590,7 @@ function sameReason(previous: string | undefined, next: string) {
 
 function describe(goal: State) {
   const status = goal.status === "active" ? "Goal active" : goal.status === "paused" ? "Goal paused" : "Goal achieved"
-  return [`${status}: ${goal.objective}`, goal.reason].filter(Boolean).join("\n")
+  return [`${status}: ${goal.objective}`, goal.summary ?? goal.reason].filter(Boolean).join("\n")
 }
 
 // Reviewers sometimes wrap the JSON in a code fence or add a sentence around it.
