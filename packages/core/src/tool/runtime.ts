@@ -98,7 +98,14 @@ const formatInputIssues = (tool: string, issues: ReadonlyArray<StandardSchemaV1.
     return `- ${path}: ${issue.message}`
   })
   if (issues.length > 5) details.push(`- ...and ${issues.length - 5} more ${issues.length === 6 ? "issue" : "issues"}`)
-  return `Invalid arguments for tool "${tool}":\n${details.join("\n")}\n\nArguments provided:\n${JSON.stringify(value, null, 2)}\n\nUpdate the arguments and call the tool again.`
+  const json = JSON.stringify(value, null, 2)
+  const argumentsPreview =
+    json && json.length > 1024
+      ? isRecord(value)
+        ? `Large argument values omitted. Provided keys: ${Object.keys(value).join(", ").slice(0, 200)}.`
+        : "Large argument values omitted."
+      : json
+  return `Invalid arguments for tool "${tool}":\n${details.join("\n")}\n\nArguments provided:\n${argumentsPreview}\n\nUpdate the arguments and call the tool again.`
 }
 
 const jsonSchema = (schema: JsonSchema.JsonSchema) => {

@@ -3,11 +3,11 @@ import { setTextFooterOverride, type TextFooterProps } from "../message/footer-o
 import type { ContextGroup } from "./tools/context-group"
 import type { FileGroup } from "./tools/file-group"
 import type { ThoughtRow } from "./tools/thought"
+import type { ToolPartProps } from "./tools/tool-part"
 
 export type ContextGroupProps = Parameters<typeof ContextGroup>[0]
 export type FileGroupProps = Parameters<typeof FileGroup>[0]
 export type ThoughtRowProps = Parameters<typeof ThoughtRow>[0]
-
 
 /**
  * Presentation overrides for timeline rows. A downstream app (Panacode) registers replacement components
@@ -17,6 +17,7 @@ export type TimelineOverrides = {
   ContextGroup?: Component<ContextGroupProps>
   FileGroup?: Component<FileGroupProps>
   ThoughtRow?: Component<ThoughtRowProps>
+  ToolPart?: Component<ToolPartProps>
   TextFooter?: Component<TextFooterProps>
 }
 

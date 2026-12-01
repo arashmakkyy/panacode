@@ -335,6 +335,16 @@ describe("RequestExecutor", () => {
     }).pipe(Effect.provide(fixedResponse("request too large", { status: 413 }))),
   )
 
+  it.effect("classifies the localized PanaAI request size error", () =>
+    Effect.gen(function* () {
+      const executor = yield* RequestExecutor.Service
+      const error = yield* executor.execute(request).pipe(Effect.flip)
+
+      expectAIError(error)
+      expect(error.reason).toMatchObject({ _tag: "InvalidRequest", classification: "payload-too-large" })
+    }).pipe(Effect.provide(fixedResponse('{"error":{"message":"حجم درخواست بیش از حد مجاز است."}}', { status: 400 }))),
+  )
+
   it.effect("classifies Anthropic request_too_large as context overflow", () =>
     Effect.gen(function* () {
       const executor = yield* RequestExecutor.Service

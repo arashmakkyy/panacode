@@ -295,9 +295,11 @@ const layer = Layer.effect(
           const entries = yield* strategy.list(directory).pipe(
             Effect.mapError((error) => operationError(strategy.id, "list", error)),
             Effect.catch((error) =>
-              Effect.logWarning("worktree discovery failed", { directory, strategy: strategy.id, error }).pipe(
-                Effect.as([]),
-              ),
+              error instanceof DirectoryUnavailableError
+                ? Effect.succeed([])
+                : Effect.logWarning("worktree discovery failed", { directory, strategy: strategy.id, error }).pipe(
+                    Effect.as([]),
+                  ),
             ),
           )
           for (const entry of entries) {

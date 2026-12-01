@@ -9,13 +9,7 @@ import { getFilename } from "@opencode/util/path"
 import { Option, Schema } from "effect"
 import { createMemo, For, Index, Match, Show, Switch } from "solid-js"
 import { BasicTool } from "../../components/basic-tool"
-import {
-  currentToolError,
-  currentToolGroupedRead,
-  currentToolInput,
-  currentToolMetadata,
-  currentToolOutput,
-} from "../../message/current-tool-state"
+import { currentToolGroupedRead, currentToolInput, currentToolMetadata } from "../../message/current-tool-state"
 import { AssistantReasoningContent } from "../../message/message-content"
 import {
   CurrentReadToolGroup,
@@ -28,10 +22,10 @@ import {
 } from "../../tools/tool-renderer"
 import { TimelineEventRow } from "../event-row"
 import { kindKeys, launchKeys, summarizeEvents, toolEvent, verbKeys, workKey, type TimelineEvent } from "../events"
-import { toolRule, toolStopped, type ToolMode } from "../rules"
+import { toolRule, type ToolMode } from "../rules"
 import { FileGroup } from "./file-group"
 import { ThoughtRow } from "./thought"
-import { ToolDisplay } from "./tool-display"
+import { TimelineToolPart } from "./tool-part"
 
 /** A part of an activity group: a call, a thought, a notice, or background work reporting back. */
 export type ActivityGroupPart = ContextGroupPart | { type: "event"; id: string; event: TimelineEvent }
@@ -71,7 +65,9 @@ export function ContextGroup(props: {
   const workOnly = createMemo(
     () =>
       events().length > 0 &&
-      props.parts.every((part) => part.type === "event" || (part.type === "tool" && toolRule(part).name === "subagent")),
+      props.parts.every(
+        (part) => part.type === "event" || (part.type === "tool" && toolRule(part).name === "subagent"),
+      ),
   )
 
   const activity = createMemo(() => activityLabel(tools(), events(), i18n))
@@ -109,7 +105,8 @@ export function ContextGroup(props: {
 
         // Work reporting back right after its launch, with nothing between, finishes the launch's row. With
         // anything between, the launch and the report each keep their row.
-        const launch = key && run ? run.events.findIndex((item) => item.verb === "started" && workKey(item) === key) : -1
+        const launch =
+          key && run ? run.events.findIndex((item) => item.verb === "started" && workKey(item) === key) : -1
 
         if (run && launch >= 0) {
           run.events[launch] = { ...run.events[launch]!, verb: event.verb, failed: event.failed }
@@ -177,7 +174,8 @@ export function ContextGroup(props: {
         <div data-component="thought-rows" data-timeline-part-ids={props.parts.map((part) => part.id).join(",")}>
           <For each={reasoning()}>
             {(part) => (
-              <Dynamic component={timelineOverride("ThoughtRow") ?? ThoughtRow}
+              <Dynamic
+                component={timelineOverride("ThoughtRow") ?? ThoughtRow}
                 id={part.id}
                 content={part}
                 streaming={part.streaming ?? false}
@@ -358,20 +356,12 @@ function GroupItem(props: {
   return (
     <Switch
       fallback={
-        <ToolDisplay
+        <TimelineToolPart
           id={tool().id}
-          tool={name()}
-          input={currentToolInput(tool())}
-          metadata={currentToolMetadata(tool())}
-          output={currentToolOutput(tool())}
-          error={currentToolError(tool())}
-          stopped={toolStopped(tool())}
-          status={tool().state.status}
+          part={tool()}
           defaultOpen={props.toolDefaultOpen?.(tool()) ?? false}
           open={props.toolOpen?.(tool().id) ?? props.toolDefaultOpen?.(tool())}
           onOpenChange={(open) => props.onToolOpenChange?.(tool().id, open)}
-          deferContent
-          virtualizeDiff={false}
           onContentRendered={props.onSizeChange}
         />
       }
@@ -392,11 +382,13 @@ function GroupItem(props: {
         <SkillsItem tools={props.tools} />
       </Match>
       <Match when={changesFiles(tool())}>
-        <Dynamic component={timelineOverride("FileGroup") ?? FileGroup}
+        <Dynamic
+          component={timelineOverride("FileGroup") ?? FileGroup}
           tools={props.tools}
           fileOpen={props.fileOpen && ((path: string) => props.fileOpen?.(`${props.patchKey}:${path}`))}
           onFileOpenChange={
-            props.onFileOpenChange && ((path: string, open: boolean) => props.onFileOpenChange?.(`${props.patchKey}:${path}`, open))
+            props.onFileOpenChange &&
+            ((path: string, open: boolean) => props.onFileOpenChange?.(`${props.patchKey}:${path}`, open))
           }
           onSizeChange={props.onSizeChange}
         />

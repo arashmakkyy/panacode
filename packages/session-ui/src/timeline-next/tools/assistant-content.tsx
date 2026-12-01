@@ -3,16 +3,9 @@ import { Dynamic } from "solid-js/web"
 import type { SessionMessageAssistant } from "@opencode/client/promise"
 import { Match, Switch } from "solid-js"
 import { AssistantTextContent } from "../../message/message-content"
-import {
-  currentToolError,
-  currentToolInput,
-  currentToolMetadata,
-  currentToolOutput,
-} from "../../message/current-tool-state"
 import type { TurnSources } from "../../sources/sources"
-import { toolRule, toolStopped } from "../rules"
 import { ThoughtRow } from "./thought"
-import { ToolDisplay } from "./tool-display"
+import { TimelineToolPart } from "./tool-part"
 
 /** One part of an assistant message on its own row: the agent's words, a thought, or a call. */
 export function AssistantContent(props: {
@@ -50,7 +43,8 @@ export function AssistantContent(props: {
       </Match>
       <Match when={props.content.type === "reasoning" ? props.content : undefined}>
         {(content) => (
-          <Dynamic component={timelineOverride("ThoughtRow") ?? ThoughtRow}
+          <Dynamic
+            component={timelineOverride("ThoughtRow") ?? ThoughtRow}
             id={props.contentID}
             content={content()}
             streaming={false}
@@ -63,20 +57,12 @@ export function AssistantContent(props: {
       </Match>
       <Match when={props.content.type === "tool" ? props.content : undefined}>
         {(tool) => (
-          <ToolDisplay
+          <TimelineToolPart
             id={props.contentID}
-            tool={toolRule(tool()).name}
-            input={currentToolInput(tool())}
-            metadata={currentToolMetadata(tool())}
-            output={currentToolOutput(tool())}
-            status={tool().state.status}
-            error={currentToolError(tool())}
-            stopped={toolStopped(tool())}
+            part={tool()}
             defaultOpen={props.defaultOpen}
             open={props.toolOpen}
             onOpenChange={props.onToolOpenChange}
-            deferContent
-            virtualizeDiff={false}
             onContentRendered={props.onContentRendered}
           />
         )}

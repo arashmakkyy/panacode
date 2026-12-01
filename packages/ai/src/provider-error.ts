@@ -57,7 +57,13 @@ const patterns = [
   /request_too_large/i,
 ]
 
-const payloadPatterns = [/request entity too large/i, /payload too large/i, /request too large/i]
+const payloadPatterns = [
+  /request entity too large/i,
+  /payload too large/i,
+  /request too large/i,
+  // PanaAI can return this message without a specific error code.
+  /حجم\s+درخواست\s+بیش\s+از\s+حد\s+مجاز\s+است/u,
+]
 
 const exclusions = [
   /^(throttling error|service unavailable):/i,

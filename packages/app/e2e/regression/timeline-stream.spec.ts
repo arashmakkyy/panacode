@@ -313,6 +313,7 @@ test("combines adjacent patch calls and repeated files into one group", async ({
 })
 
 test("keeps a failed patch in Used without losing the surviving file choice", async ({ page }) => {
+  const reasoning = "prt_grouped_patch_reasoning"
   const failed = "prt_grouped_patch_failed"
   const surviving = "prt_grouped_patch_surviving"
 
@@ -322,6 +323,7 @@ test("keeps a failed patch in Used without losing the surviving file choice", as
       userMessage(),
       assistantMessage(
         [
+          reasoningPart(reasoning, "Check the edits"),
           toolPart(failed, "patch", "running", { patchText: "Update src/failed.ts" }),
           toolPart(
             surviving,
@@ -361,14 +363,35 @@ test("keeps a failed patch in Used without losing the surviving file choice", as
     has: page.locator(`[data-timeline-part-id="${surviving}"]`),
   })
 
-  await expect(group).toHaveAttribute("data-timeline-part-ids", `${failed},${surviving}`)
+  await expect(group).toHaveAttribute("data-timeline-part-ids", `${renderedPartID(reasoning)},${failed},${surviving}`)
   await expect(used).toHaveAttribute("aria-expanded", "true")
   await expect(failedRow).toHaveAttribute("data-timeline-key", /^assistant-part:context:/)
   await expect(survivingRow).toHaveAttribute("data-timeline-key", /^assistant-part:context:/)
-  await group.locator(`[data-timeline-part-id="${failed}"] [data-slot="collapsible-trigger"]`).click()
+  const failedCall = failedRow.locator('[data-component="panacode-tool-call"]')
+  await failedCall.getByRole("button", { name: /patch.*failed/i }).click()
   await expect(failedRow.getByText("Patch failed visibly")).toBeVisible()
   await expect(survivingRow).toHaveAttribute("data-group-identity", "preserved")
   await expect(survivingRow.locator('[data-scope="apply-patch"] button')).toHaveAttribute("aria-expanded", "true")
+})
+
+test("renders a failed write with the Panacode tool card alongside reasoning", async ({ page }) => {
+  const writeID = "prt_arc_missing_write_path"
+  await setupTimeline(page, {
+    settings: { timelineDetail: detailed },
+    messages: [
+      userMessage(),
+      assistantMessage([
+        reasoningPart("prt_arc_write_reasoning", "Write the expense editor."),
+        toolPart(writeID, "write", "error", { content: "export const total = 0" }, { error: "The path is required" }),
+      ]),
+    ],
+  })
+
+  const group = page.locator('[data-component="collapsed-tool-group"]')
+  await group.locator(':scope > [data-component="collapsible"] > [data-slot="collapsible-trigger"]').click()
+  const card = group.locator(`[data-timeline-part-id="${writeID}"] [data-component="panacode-tool-call"]`)
+  await card.getByRole("button", { name: /write.*failed/i }).click()
+  await expect(card.getByText("The path is required", { exact: true })).toBeVisible()
 })
 
 test("does not remount an edit diff when a sibling part arrives", async ({ page }) => {

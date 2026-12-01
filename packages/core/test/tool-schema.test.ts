@@ -415,6 +415,22 @@ test("input error prompts limit normalized issues", async () => {
   )
 })
 
+test("large invalid write arguments describe the missing path without duplicating the file body", async () => {
+  const tool: Info = {
+    name: "write",
+    description: "Write a file",
+    input: Schema.Struct({ path: Schema.String, content: Schema.String }),
+    execute: () => Effect.succeed({ content: "unused" }),
+  }
+
+  const result = await Effect.runPromise(
+    Effect.flip(execute(tool, { content: "large file body ".repeat(512) }, context)),
+  )
+  expect(result.message).toContain("- path: Missing key")
+  expect(result.message).toContain("Provided keys: content")
+  expect(result.message).not.toContain("large file body")
+})
+
 test("canonical results carry metadata with typed output", async () => {
   const input = Schema.Struct({ value: Schema.String })
   const output = Schema.Struct({ value: Schema.String, internal: Schema.Boolean })

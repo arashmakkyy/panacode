@@ -194,6 +194,11 @@ export const make = Effect.gen(function* () {
         const acknowledge = metered && input.budget ? input.budget.acknowledge(metered.id) : Effect.void
         const stream = metered?.outcome ?? (yield* restore(providerStream).pipe(Effect.exit))
         const streamFailure = Option.getOrUndefined(Exit.findErrorOption(stream))
+        const inputTooLarge =
+          isContextOverflowFailure(streamFailure) ||
+          (streamFailure instanceof AIError &&
+            streamFailure.reason._tag === "InvalidRequest" &&
+            streamFailure.reason.classification === "payload-too-large")
         const streamInterrupted = Exit.hasInterrupts(stream)
         // Cancelled before the start snapshot existed: record nothing, as when the capture preceded the request.
         if (
@@ -223,11 +228,7 @@ export const make = Effect.gen(function* () {
         )
           return yield* Effect.interrupt
 
-        if (
-          !publisher.record().outputStarted &&
-          isContextOverflowFailure(streamFailure) &&
-          (yield* restore(input.recoverOverflow))
-        ) {
+        if (!publisher.record().outputStarted && inputTooLarge && (yield* restore(input.recoverOverflow))) {
           yield* Effect.logWarning("provider rejected the request as too long; compacting", {
             sessionID: input.sessionID,
             model: input.model.ref,
@@ -273,7 +274,7 @@ export const make = Effect.gen(function* () {
           return Outcome.RecoverFull()
         }
         const retry =
-          llmFailure && llmError && !isContextOverflowFailure(llmFailure)
+          llmFailure && llmError && !inputTooLarge
             ? yield* restore(
                 input.retry(
                   llmFailure,

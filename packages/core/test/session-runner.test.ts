@@ -2082,9 +2082,7 @@ describe("SessionRunnerLLM", () => {
     expect(userTexts(last)).toEqual(["First", "Fourth"])
     expect(last.system.map((part) => part.text).join("\n")).not.toContain("Entered mode")
     // Clients still see every message; only the model context hides the stale update.
-    expect((yield* s.messages).filter((message) => message.type === "system")).toMatchObject([
-      { text: "Entered mode" },
-    ])
+    expect((yield* s.messages).filter((message) => message.type === "system")).toMatchObject([{ text: "Entered mode" }])
   })
 
   scenario("uses the selected model family prompt when the agent does not override it", function* (s) {
@@ -3826,6 +3824,22 @@ describe("SessionRunnerLLM", () => {
     expect(yield* s.context).toMatchObject([{ type: "compaction" }, { type: "assistant", finish: "stop" }])
   })
 
+  scenario("compacts and retries once after the provider rejects the request body size", function* (s) {
+    yield* setupOverflowRecovery(s)
+    yield* s.llm.push(
+      TestLLM.failAfter(payloadTooLarge(), LLMEvent.stepStart({ index: 0 })),
+      TestLLM.text("## Objective\n- Recover the request body", "size-summary"),
+      TestLLM.text("Continued", "size-final"),
+    )
+    yield* s.runPrompt("Continue")
+
+    expect(s.requests).toHaveLength(3)
+    expect(yield* s.context).toMatchObject([
+      { type: "compaction", summary: "## Objective\n- Recover the request body" },
+      { type: "assistant", finish: "stop" },
+    ])
+  })
+
   scenario("refreshes preparation after overflow compaction without promoting new input", function* (s) {
     yield* setupOverflowRecovery(s)
 
@@ -5375,7 +5389,7 @@ describe("SessionRunnerLLM", () => {
       "User-Agent": App.useragent(App.make()),
       "x-opencode-project": Project.ID.global,
       "x-opencode-session": sessionID,
-      "x-opencode-client": "opencode",
+      "x-opencode-client": "panacode",
     })
   })
 

@@ -1,14 +1,16 @@
 import { usePlatform } from "@/runtime/platform/platform"
-import { createMemo, Show } from "solid-js"
+import { createEffect, createMemo, on, Show } from "solid-js"
 import type { SessionMessageAssistantTool } from "@opencode/client/promise"
 import {
   ContextGroup,
+  NativeToolPart,
   setTimelineOverrides,
   type ActivityGroupPart,
   type ContextGroupProps,
+  type ToolPartProps,
 } from "@opencode/session-ui/timeline-next"
 import { useData } from "@opencode/session-ui/context"
-import { ToolCallGroup, type ToolCallData, type ToolCallLabels } from "@panacode/ui/features/tool-call"
+import { ToolCall, ToolCallGroup, type ToolCallData, type ToolCallLabels } from "@panacode/ui/features/tool-call"
 import { ToolMark } from "@panacode/ui/features/tool-call/marks"
 import { fromOpenCodeTool, toolKind, type ToolCallCopy } from "@panacode/ui/adapters/tool-call"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -18,6 +20,18 @@ import { toolWaitingApproval } from "./panacode-tool-state"
 const isTool = (part: ActivityGroupPart): part is SessionMessageAssistantTool => part.type === "tool"
 
 const nativeTools = new Set(["shell", "subagent", "question", "execute"])
+
+const needsNativeTool = (tool: SessionMessageAssistantTool) =>
+  nativeTools.has(toolKind(tool.name)) ||
+  ("content" in tool.state && tool.state.content?.some((item) => item.type !== "text"))
+
+const displayTool = (tool: SessionMessageAssistantTool, root: string, copy: ToolCallCopy) =>
+  fromOpenCodeTool(tool, {
+    root,
+    copy,
+    approval: toolWaitingApproval(tool.id) && (tool.state.status === "running" || tool.state.status === "streaming"),
+    mark: (name) => () => <ToolMark name={name} />,
+  })
 
 const changesFiles = (kind: string) => kind === "edit" || kind === "write" || kind === "patch"
 
@@ -87,23 +101,11 @@ function PanacodeToolGroup(props: ContextGroupProps) {
   const tools = createMemo(() => props.parts.filter(isTool))
 
   // The native group preserves interleaved events, child-session links and rich tool results.
-  const native = () => props.parts.some((part) =>
-    !isTool(part) || nativeTools.has(toolKind(part.name)) ||
-    ("content" in part.state && part.state.content?.some((item) => item.type !== "text")),
-  )
+  const native = () => props.parts.some((part) => !isTool(part) || needsNativeTool(part))
 
   const byId = createMemo(() => new Map(tools().map((tool) => [tool.id, tool])))
 
-  const calls = createMemo(() =>
-    (native() ? [] : tools()).map((tool) =>
-      fromOpenCodeTool(tool, {
-        root: data.directory,
-        copy: i18n.copy,
-        approval: toolWaitingApproval(tool.id) && (tool.state.status === "running" || tool.state.status === "streaming"),
-        mark: (name) => () => <ToolMark name={name} />,
-      }),
-    ),
-  )
+  const calls = createMemo(() => (native() ? [] : tools()).map((tool) => displayTool(tool, data.directory, i18n.copy)))
 
   const renderOutput = (call: ToolCallData) => {
     const tool = byId().get(call.id)
@@ -117,7 +119,12 @@ function PanacodeToolGroup(props: ContextGroupProps) {
 
   return (
     <Show when={!native()} fallback={<ContextGroup {...props} />}>
-      <div data-component="panacode-activity" data-timeline-part-ids={tools().map((tool) => tool.id).join(",")}>
+      <div
+        data-component="panacode-activity"
+        data-timeline-part-ids={tools()
+          .map((tool) => tool.id)
+          .join(",")}
+      >
         <ToolCallGroup
           nativeCopy={platform.writeClipboardText}
           calls={calls()}
@@ -149,4 +156,39 @@ function PanacodeToolGroup(props: ContextGroupProps) {
   )
 }
 
-setTimelineOverrides({ ContextGroup: PanacodeToolGroup })
+function PanacodeToolPart(props: ToolPartProps) {
+  const data = useData()
+  const i18n = useToolCopy()
+  const platform = usePlatform()
+  const call = createMemo(() => displayTool(props.part, data.directory, i18n.copy))
+  createEffect(
+    on(
+      () => [props.open, props.part.state.status] as const,
+      () => props.onContentRendered?.(),
+      { defer: true },
+    ),
+  )
+
+  return (
+    <Show
+      when={props.part.state.status === "error" && !needsNativeTool(props.part)}
+      fallback={<NativeToolPart {...props} />}
+    >
+      <div data-timeline-part-id={props.id}>
+        <ToolCall
+          {...call()}
+          defaultOpen={props.defaultOpen}
+          open={props.open}
+          onOpenChange={(open) => {
+            props.onOpenChange?.(open)
+            props.onContentRendered?.()
+          }}
+          nativeCopy={platform.writeClipboardText}
+          labels={i18n.labels()}
+        />
+      </div>
+    </Show>
+  )
+}
+
+setTimelineOverrides({ ContextGroup: PanacodeToolGroup, ToolPart: PanacodeToolPart })
