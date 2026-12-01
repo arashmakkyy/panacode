@@ -61,7 +61,7 @@ try {
 
   for (const file of fixtures) {
     await mkdir(path.dirname(path.join(root, file)), { recursive: true })
-    await writeFile(path.join(root, file), "OpenCode coexistence fixture")
+    await writeFile(path.join(root, file), "Coexistence fixture")
   }
 
   const command = desktop ? [desktop, "--disable-gpu"] : [binary, ...desktopServiceArguments(false, windows)]
@@ -127,7 +127,7 @@ try {
   if (occupied !== undefined) await verifyListener(occupied)
 
   for (const file of fixtures)
-    assert.equal(await readFile(path.join(root, file), "utf8"), "OpenCode coexistence fixture")
+    assert.equal(await readFile(path.join(root, file), "utf8"), "Coexistence fixture")
   const files = await readdir(path.join(stateHome, "panacode"))
   assert.ok(files.includes("service-arc-redesign.json"))
   assert.ok(!files.includes("service.json"))

@@ -55,7 +55,7 @@ try {
   assert.equal(git.exitCode, 0, git.stderr.toString())
 
   const openCodeState = path.join(state, "opencode", "service.json")
-  await Bun.write(openCodeState, "OpenCode isolation fixture")
+  await Bun.write(openCodeState, "Isolation fixture")
 
   const first = await stage(previous, "previous")
   const second = await stage(candidate, "candidate")
@@ -87,7 +87,7 @@ try {
 
   const verify = async (api: ReturnType<typeof OpenCode.make>) => {
     assert.equal((await api.session.get({ sessionID })).title, title)
-    assert.equal(await Bun.file(openCodeState).text(), "OpenCode isolation fixture")
+    assert.equal(await Bun.file(openCodeState).text(), "Isolation fixture")
   }
 
   await start(second, verify)
