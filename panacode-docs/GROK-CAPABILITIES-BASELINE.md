@@ -106,6 +106,8 @@ From `packages/cli`, run `bun test test/panacode-research.e2e.test.ts`. The dete
 
 ## Capability catalog in CLI, TUI and desktop
 
+A fresh packaged Panacode profile selects the catalog entries by default and prepares their pinned sources in the background. Each entry becomes available as its source is verified. Initial preparation uses Git and internet access. Pending sources are retried on a later startup, and previously configured catalogs retain their selections. Model invocation follows the skill's invocation settings, the session's permissions and the plugin's account setup.
+
 With `panacode_capabilities` enabled, use `panacode capability`, `/capabilities` in the TUI, or **Panacode capabilities** in the desktop command palette. Search supports Persian terms and exact capability IDs. The detail view shows the repository, revision, and path for selecting an entry among homonyms. Each interface can prepare one or all sources, enable and disable entries, invoke a skill or command in a Session, inspect the automation ledger, and roll back the catalog. The status view shows pending preparation, account setup, connection, and errors. Datadog site selection is available before account connection.
 
 - From `packages/cli`, run `bun test test/panacode-catalog-cli.e2e.test.ts` with `PANACODE_GROK_SOURCE_ROOT`. It verifies pinned selection, setup metadata, enable, invocation, usage, disable, rollback, and recovery through a real local CLI server.

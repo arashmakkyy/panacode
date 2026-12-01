@@ -92,6 +92,7 @@ import { ScheduleTools } from "../tool/plugin/schedule.js"
 import { ShellTool } from "../tool/plugin/shell.js"
 import { SkillTool } from "../tool/plugin/skill.js"
 import { PanacodeSkillRead } from "../panacode/skill-read.js"
+import { PanacodeCatalogDefaults } from "../panacode/catalog-defaults.js"
 import { PanacodeSkillDiscovery } from "../panacode/skill-discovery.js"
 import { PanacodeMarketplaceMcp } from "../panacode/marketplace-mcp.js"
 import { PanacodeMarketplaceCommand } from "../panacode/marketplace-command.js"
@@ -333,6 +334,7 @@ const post = [
   ConfigPolicyPlugin.Plugin,
   // Panacode: keep after config/policy so the connect allowlist is authoritative.
   PanacodeOverlayPlugin,
+  PanacodeCatalogDefaults.Plugin,
 ] as const satisfies readonly InternalPlugin[]
 
 // Repository config must not switch off policy enforcement or the Console connection that delivers

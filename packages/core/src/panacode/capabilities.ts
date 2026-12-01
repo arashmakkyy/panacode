@@ -14,6 +14,7 @@ import { PanacodeMarketplace } from "./marketplace.js"
 type Source = (typeof inventory.sources)[number]
 type Entry = Omit<PanacodeCapability.Entry, "prepared" | "enabled">
 
+const sourceKey = (source: Entry["source"]) => `${source.repository}\0${source.commit}`
 const revision = createHash("sha256").update(JSON.stringify(inventory)).digest("hex")
 const searchByCatalog = new WeakMap<RuntimeCatalog, ReturnType<typeof CapabilitySearch.make<Entry>>>()
 
@@ -65,15 +66,18 @@ export async function open(data: string, statements: ReturnType<typeof ManagedPo
 
   const status = async (): Promise<PanacodeCapability.Status> => {
     const catalog = await store.activeInventory(inventory)
-    const [prepared, enabled, active] = await Promise.all([
-      Promise.all(catalog.sources.map(store.ready)),
+    const [sources, enabled, active] = await Promise.all([
+      Promise.all(catalog.sources.map(async (source) => ((await store.ready(source)) ? [sourceKey(source)] : []))),
       store.enabled(),
       store.active(),
     ])
+    const prepared = new Set(sources.flat())
     return {
       sourceCount: catalog.sources.length,
-      preparedSources: prepared.filter(Boolean).length,
-      enabledEntries: entries.filter((entry) => enabled.has(entry.id) && visible(entry)).length,
+      preparedSources: prepared.size,
+      enabledEntries: entries.filter(
+        (entry) => prepared.has(sourceKey(entry.source)) && enabled.has(entry.id) && visible(entry),
+      ).length,
       activeRelease: active?.current.id,
     }
   }
@@ -117,7 +121,7 @@ export async function open(data: string, statements: ReturnType<typeof ManagedPo
       return (
         await Promise.all(
           candidates.map(async (entry) => {
-            const key = `${entry.source.repository}\0${entry.source.commit}`
+            const key = sourceKey(entry.source)
             const prepared = ready.get(key) ?? store.ready(entry.source)
             ready.set(key, prepared)
             return (await prepared) ? [entry] : []
@@ -182,6 +186,36 @@ export async function open(data: string, statements: ReturnType<typeof ManagedPo
         }),
       }
       return { ...value, plugin: details }
+    },
+    async initializeDefaults(input: {
+      signal: AbortSignal
+      onProgress: () => Promise<unknown>
+      onFailure: (failures: readonly { repository: string; error: unknown }[]) => Promise<unknown>
+    }) {
+      return store.initializeDefaults(
+        entries.map((entry) => entry.id),
+        async () => {
+          await input.onProgress()
+          let prepared = 0
+          const failures: { repository: string; error: unknown }[] = []
+          const sources = await prepareCatalog(store, catalog, {
+            signal: input.signal,
+            background: {
+              async onSourceReady() {
+                prepared++
+                if (prepared === 1 || prepared % 8 === 0) await input.onProgress()
+              },
+              async onSourceError(source, error) {
+                failures.push({ repository: source.repository, error })
+              },
+            },
+          })
+          if (prepared > 1 && prepared % 8 !== 0) await input.onProgress()
+          if (failures.length) await input.onFailure(failures)
+          return sources.size === catalog.sources.length
+        },
+        input.signal,
+      )
     },
     async prepare(id: string | undefined, signal: AbortSignal) {
       const sources = id ? selectSources(catalog, entry(id).source) : inventory.sources

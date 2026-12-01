@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
-import { createStore } from "../src/store.js"
+import { createStore, prepareCatalog } from "../src/store.js"
 import type { RuntimeCatalog } from "../src/inventory.js"
 
 test("prepares a revision once, reads its resources offline and rolls back an atomic catalog switch", async () => {
@@ -58,6 +58,51 @@ test("prepares a revision once, reads its resources offline and rolls back an at
     }
     const store = createStore(path.join(root, "data", "panacode", "capabilities"))
     const mirror = pathToFileURL(origin)
+
+    const clean = createStore(path.join(root, "fresh"))
+    const defaults = [inventory(first).skills[0]!.id, "grok-plugin-sample"] as const
+    const unavailable = { repository: "https://example.test/unavailable", commit: first.commit, submodules: [] }
+    const sources = [unavailable, ...inventory(first).sources]
+    const failures: string[] = []
+    const prepare = async (target: ReturnType<typeof createStore>, offline: boolean) => {
+      const prepared = await prepareCatalog(
+        target,
+        { sources, skills: inventory(first).skills },
+        {
+          mirrorFor: (pin) =>
+            offline && pin.repository === unavailable.repository
+              ? pathToFileURL(path.join(root, "unavailable"))
+              : mirror,
+          background: {
+            onSourceReady: async () => {},
+            onSourceError: async (source) => {
+              failures.push(source.repository)
+            },
+          },
+        },
+      )
+      return prepared.size === sources.length
+    }
+    expect(await clean.initializeDefaults(defaults, () => prepare(clean, true))).toBe(false)
+    expect(failures).toEqual([unavailable.repository])
+    expect(await clean.enabled()).toEqual(new Set(defaults))
+    expect(await clean.read(first)).toBe("# Original\n")
+    expect(await clean.ready(unavailable)).toBe(false)
+    await clean.setEnabled(defaults[0], false)
+    const restartedClean = createStore(path.join(root, "fresh"))
+    const initialized = await Promise.all([
+      restartedClean.initializeDefaults(defaults, () => prepare(restartedClean, false)),
+      restartedClean.initializeDefaults(defaults, () => prepare(restartedClean, false)),
+    ])
+    expect(initialized.filter(Boolean)).toHaveLength(1)
+    expect(await restartedClean.ready(unavailable)).toBe(true)
+    expect(
+      await restartedClean.initializeDefaults(defaults, () => {
+        throw new Error("Existing preferences must skip preparation")
+      }),
+    ).toBe(false)
+    expect(await restartedClean.enabled()).toEqual(new Set([defaults[1]]))
+
     expect(await store.ready(first)).toBe(false)
     const prepared = await Promise.all([
       store.prepare(first, [first], { mirror }),

@@ -1,4 +1,5 @@
 import { Flock } from "@opencode/util/flock"
+import { retry } from "@opencode/util/retry"
 import { Schema } from "effect"
 import { spawn } from "node:child_process"
 import { createHash, randomUUID } from "node:crypto"
@@ -77,6 +78,7 @@ export function createStore(directory: string) {
   const locks = path.join(root, "locks")
   const activeFile = path.join(root, "active.json")
   const enabledFile = path.join(root, "enabled.json")
+  const pendingDefaults = path.join(root, "pending-defaults")
   const datadogSiteFile = path.join(root, "datadog-site")
 
   function directoryFor(source: Source) {
@@ -199,6 +201,23 @@ export function createStore(directory: string) {
       await using _ = await Flock.acquire(datadogSiteFile, { dir: locks })
       await writeState(datadogSiteFile, site)
     },
+    async initializeDefaults(ids: readonly string[], prepare: () => Promise<boolean>, signal?: AbortSignal) {
+      await using _ = await Flock.acquire(path.join(root, "defaults"), { dir: locks, signal })
+      {
+        await using _selection = await Flock.acquire(enabledFile, { dir: locks, signal })
+        if (await active()) return false
+        const selected = (await readOptional(enabledFile)) !== undefined
+        if ((await readOptional(pendingDefaults)) === undefined) {
+          if (selected) return false
+          await writeState(pendingDefaults, "true")
+        }
+        if (!selected) await writeState(enabledFile, JSON.stringify([...new Set(ids)].sort()))
+      }
+      if (!(await prepare())) return false
+      signal?.throwIfAborted()
+      await rm(pendingDefaults, { force: true })
+      return true
+    },
     async setEnabled(id: string, value: boolean) {
       await using _ = await Flock.acquire(enabledFile, { dir: locks })
       const entries = await enabled()
@@ -230,10 +249,21 @@ export function createStore(directory: string) {
         await mkdir(checkout)
         const transport = options?.mirror?.href ?? source.repository
         await git(checkout, ["init", "--quiet"], options?.signal)
-        await git(
-          checkout,
-          ["fetch", "--quiet", "--depth=1", "--no-tags", "--end-of-options", transport, source.commit],
-          options?.signal,
+        await retry(
+          () =>
+            git(
+              checkout,
+              ["fetch", "--quiet", "--depth=1", "--no-tags", "--end-of-options", transport, source.commit],
+              options?.signal,
+            ),
+          {
+            attempts: 2,
+            retryIf: (error) =>
+              !options?.mirror &&
+              !options?.signal?.aborted &&
+              error instanceof Error &&
+              /early EOF|unexpected disconnect|curl (18|28|56)\b/i.test(error.message),
+          },
         )
         await git(checkout, ["checkout", "--quiet", "--detach", source.commit], options?.signal)
         const head = new TextDecoder().decode(await git(checkout, ["rev-parse", "HEAD"], options?.signal)).trim()
@@ -387,31 +417,76 @@ export function createStore(directory: string) {
 export async function prepareCatalog(
   store: ReturnType<typeof createStore>,
   catalog: Pick<Catalog, "sources" | "skills">,
-  options?: { mirrorFor?: (source: Source) => URL | undefined; signal?: AbortSignal },
+  options?: {
+    mirrorFor?: (source: Source) => URL | undefined
+    signal?: AbortSignal
+    background?: {
+      onSourceReady: () => Promise<unknown>
+      onSourceError: (source: Source, error: unknown) => Promise<unknown>
+    }
+  },
 ) {
   const directories = new Map<string, string>()
   const skills = Map.groupBy(catalog.skills, sourceKey)
   const sources = new Map(catalog.sources.map((source) => [sourceKey(source), source]))
   const preparing = new Set<string>()
+  const failed = new Set<string>()
   async function prepare(source: CatalogSource) {
     const key = sourceKey(source)
-    if (directories.has(key)) return
+    if (directories.has(key) || failed.has(key)) return
     if (preparing.has(key)) throw new Error(`Cyclic source dependency: ${source.repository}`)
     preparing.add(key)
-    for (const submodule of source.submodules) {
-      const pinned = sources.get(sourceKey(submodule))
-      if (!pinned) throw new Error(`Missing pinned source for submodule ${submodule.path}`)
-      await prepare(pinned)
+    try {
+      for (const submodule of source.submodules) {
+        const dependency = sourceKey(submodule)
+        const pinned = sources.get(dependency)
+        if (!pinned) throw new Error(`Missing pinned source for submodule ${submodule.path}`)
+        await prepare(pinned)
+        if (failed.has(dependency)) {
+          failed.add(key)
+          return
+        }
+      }
+      if (options?.background && (await store.ready(source))) {
+        directories.set(key, await store.checkout(source))
+        return
+      }
+      const checkout = await store.prepare(source, skills.get(key) ?? [], {
+        mirror: options?.mirrorFor?.(source),
+        signal: options?.signal,
+        submodules: source.submodules,
+      })
+      directories.set(key, checkout)
+    } catch (error) {
+      options?.signal?.throwIfAborted()
+      if (!options?.background) throw error
+      failed.add(key)
+      await options.background.onSourceError(source, error)
+      return
+    } finally {
+      preparing.delete(key)
     }
-    const checkout = await store.prepare(source, skills.get(key) ?? [], {
-      mirror: options?.mirrorFor?.(source),
-      signal: options?.signal,
-      submodules: source.submodules,
-    })
-    directories.set(key, checkout)
-    preparing.delete(key)
+    await options?.background?.onSourceReady()
   }
-  for (const source of catalog.sources) await prepare(source)
+  if (!options?.background) {
+    for (const source of catalog.sources) await prepare(source)
+    return directories
+  }
+  // Use a bounded pool for independent sources so a slow download does not stop the rest.
+  const submodules = new Set(catalog.sources.flatMap((source) => source.submodules.map(sourceKey)))
+  const dependent = (source: CatalogSource) => source.submodules.length > 0 || submodules.has(sourceKey(source))
+  const unique = [...sources.values()]
+  const independent = unique.filter((source) => !dependent(source))
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      for (;;) {
+        const source = independent.shift()
+        if (!source) return
+        await prepare(source)
+      }
+    }),
+  )
+  for (const source of unique.filter(dependent)) await prepare(source)
   return directories
 }
 

@@ -27,6 +27,10 @@ const document = (experimental?: ConstructorParameters<typeof ConfigExperimental
   })
 
 const every = (state: Flag.State) => Record.map(ConfigFlag.registry, () => state)
+const releaseDefaults = {
+  ...every({ enabled: false, source: "default" }),
+  panacode_capabilities: { enabled: true, source: "default" } satisfies Flag.State,
+}
 
 describe("Flag.resolve", () => {
   test("turns flags on by default only in local and dev builds", () => {
@@ -44,8 +48,13 @@ describe("Flag.resolve", () => {
     })
   })
 
-  test("every registered flag is off in a latest release build", () => {
-    expect(Flag.resolve({ entries: [], channel: "latest" })).toEqual(every({ enabled: false, source: "default" }))
+  test("enables the Panacode catalog by default in standalone release and preview builds", () => {
+    for (const channel of ["latest", "prod", "arc-redesign"]) {
+      expect(Flag.resolve({ entries: [], channel })).toEqual(releaseDefaults)
+      expect(
+        Flag.resolve({ entries: [document({ panacode_capabilities: false })], channel }).panacode_capabilities,
+      ).toEqual({ enabled: false, source: "config" })
+    }
   })
 
   test("config overrides the default and OPENCODE_FLAGS overrides config", () => {
@@ -107,7 +116,7 @@ describe("Flag.resolve", () => {
       Flag.resolve({ entries: [global, document({ subagent_depth: 2, todo: false })], channel: "latest" }),
     ).toEqual({ ...every({ enabled: true, source: "config" }), todo: { enabled: false, source: "config" } })
     expect(Flag.resolve({ entries: [global, document({ all_flags: false })], channel: "latest" })).toEqual(
-      every({ enabled: false, source: "default" }),
+      releaseDefaults,
     )
   })
 })

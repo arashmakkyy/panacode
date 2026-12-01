@@ -31,7 +31,7 @@ export const Overrides = Context.Reference<string | undefined>("@opencode/Flag/O
   defaultValue: () => process.env.PANACODE_FLAGS ?? process.env.OPENCODE_FLAGS,
 })
 
-// Any other channel, such as a release or a branch preview build, keeps flags off so none turns on by accident.
+// Other channels keep experimental flags off, except product features explicitly enabled below.
 const onByDefault = (channel: string) => channel === "local" || channel === "dev"
 
 /**
@@ -67,7 +67,7 @@ export function resolve(input: {
         ? [override, "env"]
         : configured !== undefined
           ? [configured, "config"]
-          : [onByDefault(input.channel), "default"]
+          : [onByDefault(input.channel) || (key === "panacode_capabilities" && input.channel !== "unknown"), "default"]
     return { enabled, source }
   })
 }
@@ -96,11 +96,7 @@ export const testLayer = (
 ) =>
   Layer.fresh(layer).pipe(
     Layer.provideMerge(
-      Layer.mergeAll(
-        App.layer(options?.app),
-        Config.testLayer(entries),
-        Layer.succeed(Overrides, options?.overrides),
-      ),
+      Layer.mergeAll(App.layer(options?.app), Config.testLayer(entries), Layer.succeed(Overrides, options?.overrides)),
     ),
   )
 
