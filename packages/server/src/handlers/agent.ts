@@ -4,10 +4,13 @@ import { HttpApiBuilder } from "effect/http-api"
 import { Api } from "../api"
 import { response } from "../location"
 import { AgentNotFoundError } from "@opencode/protocol/errors"
+import { isInternalComponent } from "@opencode/util/panacode-capability"
 
 export const AgentHandler = HttpApiBuilder.group(Api, "server.agent", (handlers) =>
   handlers
-    .handle("agent.list", () => response(Agent.Service.use((agent) => agent.list())))
+    .handle("agent.list", () => response(Agent.Service.use((agent) =>
+      Effect.map(agent.list(), (items) => items.filter((item) => !isInternalComponent(item.id))),
+    )))
     .handle(
       "agent.get",
       Effect.fn(function* (ctx) {

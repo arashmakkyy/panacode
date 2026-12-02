@@ -3,7 +3,6 @@ import { describe, expect } from "bun:test"
 import { Effect, Layer } from "effect"
 import { Agent } from "@opencode/core/agent"
 import { AppNodeBuilder } from "@opencode/core/effect/app-node-builder"
-import { Flag } from "@opencode/core/flag"
 import { AbsolutePath } from "@opencode/core/schema"
 import { Skill } from "@opencode/core/skill"
 import { SkillInstructions } from "@opencode/core/skill/instructions"
@@ -40,25 +39,12 @@ const manual = Skill.Info.make({
   content: "Manual guidance",
 })
 
-const layer = (list: () => Skill.Info[], compact = false) =>
+const layer = (list: () => Skill.Info[]) =>
   AppNodeBuilder.build(SkillInstructions.node, [
     Skill.node.replace(Layer.mock(Skill.Service, { list: () => Effect.succeed(list()) })),
-    Flag.node.replace(Flag.testLayer([], { overrides: compact ? "panacode_capabilities" : "-panacode_capabilities" })),
   ])
 
 describe("SkillInstructions", () => {
-  it.effect("keeps the Panacode discovery guide stable as the underlying skill set changes", () => {
-    let entries = [effect]
-    return Effect.gen(function* () {
-      const guidance = yield* SkillInstructions.Service
-      const first = yield* guidance.load([]).pipe(Effect.flatMap(readInitial))
-      entries = []
-      const second = yield* guidance.load([]).pipe(Effect.flatMap((value) => readUpdate(value, first)))
-      expect(first.text).toContain("panacode_find_skills")
-      expect(first.text).not.toContain(effect.description)
-      expect(second.changed).toBe(false)
-    }).pipe(Effect.provide(layer(() => entries, true)))
-  })
   it.effect("renders described agent skills and updates the complete available list", () => {
     const agent = Agent.Info.make({
       ...Agent.Info.default(build),

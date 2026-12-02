@@ -2,6 +2,7 @@ import { Command, type GlobalFlag } from "effect/cli"
 
 type Options<Config extends Command.Command.Config, Commands extends ReadonlyArray<Any>> = {
   readonly description?: string
+  readonly unlisted?: boolean
   readonly aliases?: ReadonlyArray<string>
   readonly params?: Config
   readonly globalFlags?: ReadonlyArray<GlobalFlag.GlobalFlag<any>>
@@ -29,7 +30,8 @@ export function make<
 >(name: Name, options: Options<Config, Commands> = {}) {
   const aliases = options.aliases ?? []
   const params = options.params ?? ({} as Config)
-  const command = Command.make(name, params)
+  const base = Command.make(name, params)
+  const command = options.unlisted ? Command.unlisted(base) : base
   const described = options.description ? command.pipe(Command.withDescription(options.description)) : command
   const flagged = options.globalFlags?.length
     ? described.pipe(Command.withGlobalFlags(options.globalFlags))

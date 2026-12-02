@@ -112,23 +112,6 @@ export async function open(data: string, statements: ReturnType<typeof ManagedPo
       await store.setDatadogSite(site)
       return { ...setup, site }
     },
-    async modelSkills() {
-      const enabled = await store.enabled()
-      const candidates = entries.filter(
-        (entry) => entry.kind === "skill" && visible(entry) && !entry.disableModelInvocation && enabled.has(entry.id),
-      )
-      const ready = new Map<string, Promise<boolean>>()
-      return (
-        await Promise.all(
-          candidates.map(async (entry) => {
-            const key = sourceKey(entry.source)
-            const prepared = ready.get(key) ?? store.ready(entry.source)
-            ready.set(key, prepared)
-            return (await prepared) ? [entry] : []
-          }),
-        )
-      ).flat()
-    },
     async list(input: {
       readonly kind?: Entry["kind"]
       readonly query?: string

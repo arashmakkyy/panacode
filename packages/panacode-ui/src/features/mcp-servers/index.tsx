@@ -36,6 +36,8 @@ export interface McpServersProps {
   onRetry?: (id: string) => void
   /** Called once a removal's undo window closes (6 seconds, held while the pointer or focus rests on the bar). */
   onRemove?: (id: string) => void
+  canRemove?: (id: string) => boolean
+  renderDetails?: (id: string) => JSX.Element
   /** Resolve when the server is saved; reject with a message to show in the sheet. */
   onAdd?: (request: McpAddRequest) => Promise<void>
   class?: string
@@ -311,7 +313,8 @@ export function McpServers(props: McpServersProps) {
                 onToggle={(enabled) => props.onToggle(server.id, enabled)}
                 onSignIn={props.onSignIn ? () => props.onSignIn?.(server.id) : undefined}
                 onRetry={props.onRetry ? () => props.onRetry?.(server.id) : undefined}
-                onRemove={props.onRemove ? () => remove(server) : undefined}
+                renderDetails={() => props.renderDetails?.(server.id)}
+                onRemove={props.onRemove && (props.canRemove?.(server.id) ?? true) ? () => remove(server) : undefined}
               />
             )}
           </For>
@@ -394,6 +397,7 @@ function ServerRow(props: {
   onSignIn?: () => void
   onRetry?: () => void
   onRemove?: () => void
+  renderDetails?: () => JSX.Element
 }) {
   const id = createUniqueId()
   const status = () => props.server.status
@@ -493,6 +497,7 @@ function ServerRow(props: {
               </ul>
             </Show>
           </Show>
+          <Show when={props.open}>{props.renderDetails?.()}</Show>
           <div class="pc-mcp-panelFoot">
             <Show when={props.server.endpoint} fallback={<span />}>
               <code class="pc-mcp-endpoint" title={props.server.endpoint}>

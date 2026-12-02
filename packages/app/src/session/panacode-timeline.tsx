@@ -1,6 +1,7 @@
 import { usePlatform } from "@/runtime/platform/platform"
 import { createEffect, createMemo, on, Show } from "solid-js"
 import type { SessionMessageAssistantTool } from "@opencode/client/promise"
+import { isInternalSkillTool } from "@opencode/util/panacode-capability"
 import {
   ContextGroup,
   NativeToolPart,
@@ -18,6 +19,10 @@ import { PanacodeCodeSuggestions, toolFileChanges } from "./panacode-code-sugges
 import { toolWaitingApproval } from "./panacode-tool-state"
 
 const isTool = (part: ActivityGroupPart): part is SessionMessageAssistantTool => part.type === "tool"
+
+const showPart = (part: ActivityGroupPart) =>
+  !isTool(part) || toolWaitingApproval(part.id) ||
+  !isInternalSkillTool(part.name, part.state.input, "metadata" in part.state ? part.state.metadata : undefined)
 
 const nativeTools = new Set(["shell", "subagent", "question", "execute"])
 
@@ -98,10 +103,11 @@ function PanacodeToolGroup(props: ContextGroupProps) {
   const data = useData()
   const i18n = useToolCopy()
   const platform = usePlatform()
-  const tools = createMemo(() => props.parts.filter(isTool))
+  const parts = createMemo(() => props.parts.filter(showPart))
+  const tools = createMemo(() => parts().filter(isTool))
 
   // The native group preserves interleaved events, child-session links and rich tool results.
-  const native = () => props.parts.some((part) => !isTool(part) || needsNativeTool(part))
+  const native = () => parts().some((part) => !isTool(part) || needsNativeTool(part))
 
   const byId = createMemo(() => new Map(tools().map((tool) => [tool.id, tool])))
 
@@ -118,7 +124,8 @@ function PanacodeToolGroup(props: ContextGroupProps) {
   }
 
   return (
-    <Show when={!native()} fallback={<ContextGroup {...props} />}>
+    <Show when={parts().length}>
+    <Show when={!native()} fallback={<ContextGroup {...props} parts={parts()} />}>
       <div
         data-component="panacode-activity"
         data-timeline-part-ids={tools()
@@ -153,6 +160,7 @@ function PanacodeToolGroup(props: ContextGroupProps) {
         />
       </div>
     </Show>
+    </Show>
   )
 }
 
@@ -170,6 +178,7 @@ function PanacodeToolPart(props: ToolPartProps) {
   )
 
   return (
+    <Show when={showPart(props.part)}>
     <Show
       when={props.part.state.status === "error" && !needsNativeTool(props.part)}
       fallback={<NativeToolPart {...props} />}
@@ -187,6 +196,7 @@ function PanacodeToolPart(props: ToolPartProps) {
           labels={i18n.labels()}
         />
       </div>
+    </Show>
     </Show>
   )
 }

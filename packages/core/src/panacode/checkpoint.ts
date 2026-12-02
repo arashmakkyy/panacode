@@ -34,7 +34,7 @@ export const skillSources = Effect.fnUntraced(function* (
         WHERE m.session_id = ${sessionID} AND m.type = 'assistant'
           AND json_extract(p.value, '$.type') = 'tool'
     ), activations AS (
-      SELECT json_extract(data, '$.state.input.id') AS id,
+      SELECT coalesce(json_extract(data, '$.state.metadata.skillID'), json_extract(data, '$.state.input.id')) AS id,
              json_extract(data, '$.state.metadata.directory') AS directory,
              substr(json_extract(data, '$.state.content[0].text'), 1, 1024) AS preview, seq, ordinal
         FROM parts

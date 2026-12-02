@@ -12,6 +12,7 @@ import { Api } from "../api"
 import { CorsConfig, isAllowedRequestOrigin } from "../cors"
 import { locationErrors, requestRef, response } from "../location"
 import { holdLocation, type Outbound, runPtySocket } from "./pty-socket"
+import { publicMcpServers } from "../panacode/visibility"
 
 const notFound = <A, R>(effect: Effect.Effect<A, Mcp.NotFoundError, R>) =>
   effect.pipe(Effect.mapError((error) => new McpServerNotFoundError({ server: error.server, message: error.message })))
@@ -27,7 +28,7 @@ export const McpHandler = HttpApiBuilder.group(Api, "server.mcp", (handlers) =>
         "mcp.list",
         Effect.fn(function* () {
           const service = yield* Mcp.Service
-          return yield* response(service.servers())
+          return yield* response(Effect.map(service.servers(), publicMcpServers))
         }),
       )
       .handle(

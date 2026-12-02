@@ -15,7 +15,7 @@ export function homeFooterVisibility(width: number) {
 function Mcp(props: { context: Plugin.Context }) {
   const dimensions = useTerminalDimensions()
   const visibility = createMemo(() => homeFooterVisibility(dimensions().width))
-  const list = createMemo(() => props.context.data.location.mcp.server.list(props.context.location) ?? [])
+  const list = createMemo(() => (props.context.data.location.mcp.server.list(props.context.location) ?? []).filter(isVisibleConnection))
   const failed = createMemo(() => list().filter((item) => item.status.status === "failed").length)
   const count = createMemo(() => list().filter((item) => item.status.status === "connected").length)
 
@@ -114,3 +114,4 @@ export default Plugin.define({
     context.ui.slot({ append: "home.footer", render: () => <View context={context} /> })
   },
 })
+import { isVisibleConnection } from "@opencode/util/panacode-capability"

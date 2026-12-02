@@ -3,11 +3,12 @@ export * as PanacodeDatadog from "./marketplace-datadog.js"
 import { RemoteConfig } from "@opencode/schema/mcp"
 import { PanacodeCapability } from "@opencode/schema/panacode-capability"
 import { Schema } from "effect"
+import { datadogServer } from "@opencode/util/panacode-capability"
 import { PanacodeMarketplace } from "./marketplace.js"
 
 export const plugin = "datadog"
 export const server = "datadog-grok"
-export const name = "panacode.grok.datadog.datadog-grok"
+export const name = datadogServer
 
 const domains = {
   us1: "mcp.datadoghq.com",

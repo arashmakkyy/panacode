@@ -48,7 +48,18 @@ const aliases = new Map([
   ["کیف پول", "wallet"],
   ["بازبینی کد", "code review"],
   ["درخواست ادغام", "pull request"],
+  ["ری اکت", "react"],
+  ["ریاکت", "react"],
+  ["ریکت", "react"],
 ])
+
+const normalize = (value: string) => normalizeSearchText(value).toLowerCase()
+
+export function taskText(input: string) {
+  const query = normalize(input)
+  const translations = [...aliases].flatMap(([term, english]) => (query.includes(term) ? english.split(" ") : []))
+  return [query, ...new Set(translations)].join(" ")
+}
 
 export function make<Entry extends { id: string; name: string; description?: string }>(
   entries: readonly Entry[],
@@ -60,19 +71,15 @@ export function make<Entry extends { id: string; name: string; description?: str
     description: entry.description,
     tags: tags?.(entry),
   }))
-  const normalized = (value: string) => normalizeSearchText(value).toLowerCase()
-  const ids = new Map(entries.map((entry) => [normalized(entry.id), entry]))
-  const names = Map.groupBy(entries, (entry) => normalized(entry.name))
+  const ids = new Map(entries.map((entry) => [normalize(entry.id), entry]))
+  const names = Map.groupBy(entries, (entry) => normalize(entry.name))
   return (input: string) => {
-    const query = normalized(input)
+    const query = normalize(input)
     if (!query) return entries
     const exact = ids.get(query)
     if (exact) return [exact]
     const options = names.get(query)
     if (options) return options
-    const translated = [
-      ...new Set([...aliases].flatMap(([term, english]) => (query.includes(term) ? english.split(" ") : []))),
-    ]
-    return rank([query, ...translated].join(" "))
+    return rank(taskText(query))
   }
 }

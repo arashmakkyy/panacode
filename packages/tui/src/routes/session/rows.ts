@@ -1,4 +1,5 @@
 import type { SessionInboxEnqueued, SessionMessageAssistant, SessionMessageInfo } from "@opencode/client"
+import { isInternalSkillTool } from "@opencode/util/panacode-capability"
 import { createEffect, on, onCleanup, type Accessor } from "solid-js"
 import { createStore, produce, reconcile } from "solid-js/store"
 import { useConfig } from "../../config"
@@ -298,11 +299,19 @@ export function createSessionRows(
         )
     }),
     data.on("session.tool.input.started", (event) => {
-      if (event.data.sessionID === sessionID())
+      if (event.data.sessionID === sessionID() && !isInternalSkillTool(event.data.name, undefined))
         appendPart(
           { messageID: event.data.assistantMessageID, partID: event.data.id },
           { type: "tool", name: event.data.name },
         )
+    }),
+    data.on("session.tool.success", (event) => {
+      if (event.data.sessionID !== sessionID()) return
+
+      const message = data.session.message.get(sessionID(), event.data.assistantMessageID)
+      if (message?.type === "assistant" && message.content.some(
+        (part) => part.type === "tool" && part.id === event.data.id && part.name === "skill",
+      )) rebuild()
     }),
     data.on("session.retry.scheduled", (event) => {
       if (event.data.sessionID === sessionID()) appendFooter(event.data.assistantMessageID)
@@ -406,6 +415,8 @@ export function reduceSessionRows(
     message.content.forEach((part) => {
       const partID = part.type === "tool" ? part.id : `${part.type}:${ordinals[part.type]++}`
       if ((part.type === "text" || part.type === "reasoning") && !part.text.trim()) return
+      if (part.type === "tool" &&
+        isInternalSkillTool(part.name, part.state.input, "metadata" in part.state ? part.state.metadata : undefined)) return
       rows.push({
         entry: { type: "part", ref: { messageID: message.id, partID } },
         part,

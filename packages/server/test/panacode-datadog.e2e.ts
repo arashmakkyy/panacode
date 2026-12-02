@@ -114,7 +114,8 @@ it.live(
       const boot = (deny = false) =>
         ServerFetch.make(
           {
-            app: { version: "test", channel: "test" },
+            // This fixture prepares a single pinned source and supplies every MCP response.
+            app: { version: "test", channel: "local" },
             database: { path: ":memory:" },
             config: {
               directory: tmp.path,
@@ -161,19 +162,32 @@ it.live(
         wanted: "disabled" | "needs_auth",
         host?: string,
         identity?: string,
-      ) =>
-        Effect.tryPromise(async (signal) =>
-          (await client.mcp.list({ location }, { signal })).data.find((item) => item.name === PanacodeDatadog.name),
-        ).pipe(
+        previousIdentity?: string,
+      ) => {
+        let last: { status?: string; integrationID?: string } = {}
+        return Effect.tryPromise(async (signal) => {
+          const item = (await client.mcp.list({ location }, { signal })).data.find((entry) => entry.name === PanacodeDatadog.name)
+          last = { status: item?.status.status, integrationID: item?.integrationID }
+          return item
+        }).pipe(
           Effect.repeat({
             until: (item) =>
               item?.status.status === wanted &&
               (!identity || item.integrationID === identity) &&
+              (!previousIdentity || item.integrationID !== previousIdentity) &&
               (!host || fixture.requests.some((request) => request.host === host && request.method === "initialize")),
             schedule: Schedule.spaced("25 millis"),
           }),
-          Effect.timeout("15 seconds"),
+          Effect.timeoutOrElse({
+            duration: "15 seconds",
+            orElse: () => Effect.die(new Error(
+              `Datadog did not reach ${wanted} for ${host ?? "no site"}: ${JSON.stringify(last)}; initialized: ${[
+                ...new Set(fixture.requests.filter((item) => item.method === "initialize").map((item) => item.host)),
+              ].join(", ")}`,
+            )),
+          }),
         )
+      }
       const identities = new Map<string, string>()
       yield* Effect.scoped(
         Effect.gen(function* () {
@@ -204,13 +218,15 @@ it.live(
           expect((yield* status(client, "disabled"))?.integrationID).toBeUndefined()
           expect(fixture.requests).toEqual([])
 
+          let previousIdentity: string | undefined
           for (const item of setup.sites) {
             const selected = (yield* Effect.tryPromise(() => catalog.setDatadogSite({ location, site: item.value })))
               .data
             expect(selected.site).toBe(item.value)
-            const ready = yield* status(client, "needs_auth", regions[item.value])
-            expect(ready?.integrationID).toBeDefined()
-            if (ready?.integrationID) identities.set(item.value, ready.integrationID)
+            const ready = yield* status(client, "needs_auth", regions[item.value], undefined, previousIdentity)
+            if (!ready?.integrationID) return yield* Effect.die(`No OAuth identity for ${item.value}`)
+            previousIdentity = ready.integrationID
+            identities.set(item.value, ready.integrationID)
           }
 
           // Run the user's command against the same HttpApi on an ephemeral loopback listener.

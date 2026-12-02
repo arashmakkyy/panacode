@@ -168,6 +168,7 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
       ],
     }),
     Spec.make("capability", {
+      unlisted: true,
       description: "Inspect and configure Panacode capabilities",
       globalFlags: ServerFlags,
       commands: [

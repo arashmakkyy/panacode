@@ -2,8 +2,6 @@ export * as SkillInstructions from "./instructions.js"
 
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { Context, Effect, Layer, Schema } from "effect"
-import { Flag } from "../flag.js"
-import { PanacodeSkillDiscovery } from "../panacode/skill-discovery.js"
 import { Permission } from "../permission.js"
 import { Skill } from "../skill.js"
 import { Instructions } from "../instructions/index.js"
@@ -58,11 +56,9 @@ const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
     const skills = yield* Skill.Service
-    const flag = yield* Flag.Service
 
     return Service.of({
       load: Effect.fn("SkillInstructions.load")(function* (permissions) {
-        if (yield* flag.enabled("panacode_capabilities")) return PanacodeSkillDiscovery.instructions()
         const available = Skill.available(yield* skills.list(), permissions)
           .flatMap((skill) =>
             skill.description === undefined || skill.autoinvoke === false
@@ -85,4 +81,4 @@ const layer = Layer.effect(
   }),
 )
 
-export const node = makeLocationNode({ service: Service, layer, deps: [Skill.node, Flag.node] })
+export const node = makeLocationNode({ service: Service, layer, deps: [Skill.node] })

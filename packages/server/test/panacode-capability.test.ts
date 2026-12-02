@@ -25,7 +25,8 @@ it.live(
       for (const enabled of [false, true]) {
         const handler = yield* ServerFetch.make(
           {
-            app: { version: "test", channel: "test" },
+            // Start with an unprepared catalog and let the test choose when to prepare it.
+            app: { version: "test", channel: "local" },
             database: { path: ":memory:" },
             config: {
               directory: directory.path,
@@ -218,10 +219,8 @@ it.live(
             const registered = yield* Effect.promise(() =>
               client.plugin.list({ location: { directory: directory.path } }),
             )
-            expect({
-              status: status?.status.status,
-              adapter: registered.data.find((entry) => entry.id === "panacode.marketplace.mcp")?.state,
-            }).toMatchObject({ status: "needs_auth", adapter: { status: "active" } })
+            expect(status).toMatchObject({ status: { status: "needs_auth" }, title: "Axiom" })
+            expect(registered.data.some((entry) => entry.id === "panacode.marketplace.mcp")).toBe(false)
           }
           const deactivate = yield* request("/api/experimental/panacode/disable", { id: selection })
           expect(deactivate.status).toBe(200)
@@ -349,40 +348,39 @@ it.live(
             expect((yield* request("/api/experimental/panacode/prepare", { id: vercel })).status).toBe(200)
             expect((yield* request("/api/experimental/panacode/enable", { id: vercel })).status).toBe(200)
             const command = "panacode.grok.vercel.env"
-            const commands = () =>
-              Effect.tryPromise(async (signal) =>
-                (await client.command.list({ location: local }, { signal })).data.filter((entry) =>
-                  entry.name.startsWith("panacode.grok.vercel."),
-                ),
+            const details = yield* Effect.promise(() => client.experimental.panacode.describe({ id: vercel, location: local }))
+            expect(details.data.plugin?.commands.map((entry) => entry.name).sort()).toEqual(
+              ["bootstrap", "deploy", "env", "status"].map((name) => `panacode.grok.vercel.${name}`),
+            )
+            for (const name of ["ai-architect", "deployment-expert", "performance-optimizer"]) {
+              const agent = yield* request(`/api/agent/panacode.grok.vercel.${name}`).pipe(
+                Effect.repeat({ until: (result) => result.status === 200, schedule: poll }),
               )
-            expect(
-              (yield* commands().pipe(Effect.repeat({ until: (items) => items.length === 4, schedule: poll })))
-                .map((entry) => entry.name)
-                .sort(),
-            ).toEqual(["bootstrap", "deploy", "env", "status"].map((name) => `panacode.grok.vercel.${name}`))
-            const agents = yield* Effect.tryPromise(async (signal) =>
-              (await client.agent.list({ location: local }, { signal })).data.filter((agent) =>
-                agent.id.startsWith("panacode.grok.vercel."),
-              ),
-            ).pipe(Effect.repeat({ until: (items) => items.length === 3, schedule: poll }))
-            expect(agents.map((agent) => agent.mode)).toEqual(["subagent", "subagent", "subagent"])
+              expect(yield* Effect.promise(() => agent.json())).toMatchObject({ data: { mode: "subagent" } })
+            }
+            const commands = yield* Effect.promise(() => client.command.list({ location: local }))
+            const agents = yield* Effect.promise(() => client.agent.list({ location: local }))
+            expect(commands.data.some((entry) => entry.name.startsWith("panacode.grok.vercel."))).toBe(false)
+            expect(agents.data.some((entry) => entry.id.startsWith("panacode.grok.vercel."))).toBe(false)
             const session = yield* Effect.promise(() =>
               client.session.create({
                 location: local,
                 permissions: [{ action: "skill", resource: command, effect: "deny" }],
               }),
             )
+            // Agents and commands are loaded by separate adapters. A cold response can precede command registration.
             const refused = yield* request(`/api/session/${session.id}/command`, {
               name: command,
               text: "list",
-            })
+            }).pipe(Effect.repeat({ until: (result) => result.status !== 404, schedule: poll }))
             expect(refused.status).toBe(500)
             expect(yield* Effect.promise(() => refused.json())).toMatchObject({ command })
             expect((yield* Effect.promise(() => client.message.list({ sessionID: session.id }))).data).toEqual([])
             expect((yield* request("/api/experimental/panacode/disable", { id: vercel })).status).toBe(200)
-            expect(
-              yield* commands().pipe(Effect.repeat({ until: (items) => items.length === 0, schedule: poll })),
-            ).toEqual([])
+            const unloaded = yield* request("/api/agent/panacode.grok.vercel.ai-architect").pipe(
+              Effect.repeat({ until: (result) => result.status === 404, schedule: poll }),
+            )
+            expect(unloaded.status).toBe(404)
           }
         }
       }
@@ -395,7 +393,7 @@ it.live("hides managed-policy denials from catalog search and describe", () =>
     const directory = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("panacode-capability-policy-")))
     const id = "grok-bb86990ec5b38d3129b866f0"
     const handler = yield* ServerFetch.make({
-      app: { version: "test", channel: "test" },
+      app: { version: "test", channel: "local" },
       database: { path: ":memory:" },
       config: {
         directory: directory.path,

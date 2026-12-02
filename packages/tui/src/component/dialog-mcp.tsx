@@ -11,6 +11,8 @@ import { useToast } from "../ui/toast"
 import { DialogErrorDetails } from "./dialog-error-details"
 import { DialogIntegration } from "./dialog-integration"
 import { useLocation } from "../context/location"
+import { datadogServer, isInternalComponent, isVisibleConnection, serviceName } from "@opencode/util/panacode-capability"
+import { DialogDatadogSite } from "../feature-plugins/panacode/datadog"
 
 function statusError(status: McpServer["status"]) {
   if (status.status === "failed" || status.status === "needs_auth") return status.error
@@ -43,7 +45,7 @@ export function DialogMcp(props: { initialServer?: string; details?: boolean } =
   const current = () => location.ref ?? data.location.default()
   const servers = createMemo(() =>
     pipe(
-      data.location.mcp.server.list(current()) ?? [],
+      (data.location.mcp.server.list(current()) ?? []).filter(isVisibleConnection),
       sortBy((server) => server.name),
     ),
   )
@@ -73,7 +75,7 @@ export function DialogMcp(props: { initialServer?: string; details?: boolean } =
       const pending = loadingMcp.has(server.name) || server.status.status === "pending"
       return {
         value: server.name,
-        title: server.name,
+        title: serviceName(server.name),
         footer: <Status status={server.status} loading={pending} />,
         footerColor: pending ? theme.text.muted : statusColor(server.status),
       }
@@ -81,6 +83,12 @@ export function DialogMcp(props: { initialServer?: string; details?: boolean } =
   })
 
   const focusedServer = createMemo(() => servers().find((server) => server.name === focused()))
+  const setDatadogSite = () => {
+    const ref = current()
+    dialog.replace(() => (
+      <DialogDatadogSite location={ref} back={() => dialog.replace(() => <DialogMcp initialServer={datadogServer} />)} />
+    ))
+  }
 
   const toggleTitle = createMemo(() => {
     const status = focusedServer()?.status.status
@@ -100,6 +108,10 @@ export function DialogMcp(props: { initialServer?: string; details?: boolean } =
   const select = (name: string | undefined) => {
     const server = servers().find((entry) => entry.name === name)
     if (!server) return
+    if (server.name === datadogServer && !server.integrationID && server.status.status === "disabled") {
+      setDatadogSite()
+      return
+    }
     if (server.status.status === "needs_auth" && server.integrationID) {
       dialog.replace(() => (
         <DialogIntegration
@@ -120,6 +132,10 @@ export function DialogMcp(props: { initialServer?: string; details?: boolean } =
     if (loading().has(name)) return
     const server = servers().find((entry) => entry.name === name)
     if (!server || server.status.status === "pending") return
+    if (name === datadogServer && !server.integrationID && server.status.status === "disabled") {
+      setDatadogSite()
+      return
+    }
     if (server.status.status === "needs_auth" && server.integrationID) {
       select(name)
       return
@@ -160,6 +176,13 @@ export function DialogMcp(props: { initialServer?: string; details?: boolean } =
                   toggle(option.value as string)
                 },
               },
+              {
+                title: "change site",
+                command: "dialog.mcp.datadog-site",
+                bind: "ctrl+s",
+                hidden: focused() !== datadogServer,
+                onTrigger: setDatadogSite,
+              },
             ]}
             footerHints={focusedError() ? [{ title: "view error", label: "enter", group: "primary" }] : []}
           />
@@ -167,9 +190,9 @@ export function DialogMcp(props: { initialServer?: string; details?: boolean } =
       >
         {(server) => (
           <DialogErrorDetails
-            title={`MCP server: ${server().name}`}
+            title={`MCP server: ${serviceName(server().name)}`}
             error={statusError(server().status) ?? "Unknown MCP connection error"}
-            context={`Status: ${server().status.status}\nConfiguration: mcp.servers.${server().name}${
+            context={isInternalComponent(server().name) ? `Status: ${server().status.status}` : `Status: ${server().status.status}\nConfiguration: mcp.servers.${server().name}${
               server().integrationID ? `\nIntegration: ${server().integrationID}` : ""
             }`}
             onBack={() => {

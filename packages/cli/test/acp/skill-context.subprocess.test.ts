@@ -86,7 +86,7 @@ test("advertises skill metadata on ordinary prompts and loads its body on demand
   }
 }, 120_000)
 
-test("keeps the compact skill guide stable across ordinary requests and searches without a routing model", async () => {
+test("keeps user skill guidance stable with the internal catalog enabled and searches the two sources separately", async () => {
   const requests: Array<{ scenario: string; step: boolean; body: unknown }> = []
   const ordinary = "Say hello."
   const discover = "Search for the baseline fixture."
@@ -141,12 +141,18 @@ test("keeps the compact skill guide stable across ordinary requests and searches
   expect(JSON.stringify(skillSteps[1]?.body)).toContain(reference)
   const compact = steps.slice(0, 2).map((item) => JSON.stringify(item.body))
   for (const payload of compact) {
-    expect(payload).toContain("Use panacode_find_skills")
-    expect(payload).not.toContain("<available_skills>")
-    expect(payload).not.toContain(description)
+    expect(payload).toContain('"name":"panacode_find_skills"')
+    expect(payload).toContain("<available_skills>")
+    expect(payload).toContain(description)
+    expect(payload).not.toContain("<panacode_skill_suggestions>")
+    expect(payload).not.toContain(instructions)
   }
   expect(compact[0]).toBe(compact[1])
-  expect(JSON.stringify(steps.findLast((request) => request.scenario === "discovery")?.body)).toContain(description)
+  const search = JSON.stringify(steps.findLast((request) => request.scenario === "discovery")?.body)
+  expect(search).toContain("call_find")
+  expect(JSON.parse(search).messages).toEqual(expect.arrayContaining([
+    expect.objectContaining({ role: "tool", content: '{"entries":[]}' }),
+  ]))
   const replay = process.env.PANACODE_CAPABILITIES_DISCOVERY_REPLAY_FILE
   if (replay) await Bun.write(replay, JSON.stringify(requests))
 }, 120_000)

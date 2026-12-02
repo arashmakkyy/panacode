@@ -2,12 +2,13 @@ import { useTheme } from "../context/theme"
 import { DialogHeader, DialogLayout } from "../ui/dialog"
 import { useData } from "../context/data"
 import { For, Match, Switch, Show, createMemo } from "solid-js"
+import { isVisibleConnection, serviceName } from "@opencode/util/panacode-capability"
 
 export function DialogStatus() {
   const data = useData()
   const theme = useTheme().surface("dialog")
 
-  const mcp = createMemo(() => data.location.mcp.server.list() ?? [])
+  const mcp = createMemo(() => (data.location.mcp.server.list() ?? []).filter(isVisibleConnection))
   const color = (status: string) => {
     if (status === "connected") return theme.text.feedback.success.base
     if (status === "failed") return theme.text.feedback.error.base
@@ -28,7 +29,7 @@ export function DialogStatus() {
                   •
                 </text>
                 <text fg={theme.text.base} wrapMode="word">
-                  <b>{item.name}</b>{" "}
+                  <b>{serviceName(item.name)}</b>{" "}
                   <span style={{ fg: theme.text.muted }}>
                     <Switch fallback={item.status.status}>
                       <Match when={item.status.status === "connected"}>Connected</Match>

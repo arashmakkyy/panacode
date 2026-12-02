@@ -1,12 +1,13 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { createMemo, For, Match, Show, Switch } from "solid-js"
 import { DialogMcp } from "../../component/dialog-mcp"
+import { isVisibleConnection, serviceName } from "@opencode/util/panacode-capability"
 
 export function SidebarMcp(props: { context: Plugin.Context; sessionID: string }) {
   const [view, updateView] = props.context.storage.store("view", { initial: { open: true } })
   const theme = props.context.theme
   const session = createMemo(() => props.context.data.session.get(props.sessionID))
-  const list = createMemo(() => props.context.data.location.mcp.server.list(session()?.location) ?? [])
+  const list = createMemo(() => (props.context.data.location.mcp.server.list(session()?.location) ?? []).filter(isVisibleConnection))
   const on = createMemo(() => list().filter((item) => item.status.status === "connected").length)
   const bad = createMemo(
     () => list().filter((item) => item.status.status === "failed" || item.status.status === "needs_auth").length,
@@ -68,7 +69,7 @@ export function SidebarMcp(props: { context: Plugin.Context; sessionID: string }
                   •
                 </text>
                 <text fg={theme.text.base} wrapMode="none" truncate flexGrow={1} flexShrink={1} minWidth={0}>
-                  <b>{item.name}</b>
+                  <b>{serviceName(item.name)}</b>
                 </text>
                 <text
                   fg={item.status.status === "failed" ? theme.text.feedback.error.base : theme.text.muted}

@@ -3250,7 +3250,10 @@
         "browser-use"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "whenToUse": "Any task that involves a website or web app — browsing, scraping and data extraction, filling forms, testing sites, taking screenshots, automating web workflows."
+      }
     },
     {
       "id": "grok-f4f134adcedc5c9e9502e8cf",
@@ -5749,7 +5752,13 @@
       "indexedPlugins": [],
       "runtimePlugins": [],
       "disableModelInvocation": true,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "paths": [
+          "**/*.ts",
+          "**/*.tsx"
+        ]
+      }
     },
     {
       "id": "grok-77c91e9e2209c0875bc7a9f4",
@@ -7184,7 +7193,13 @@
         "pstack"
       ],
       "disableModelInvocation": true,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "paths": [
+          "**/*.ts",
+          "**/*.tsx"
+        ]
+      }
     },
     {
       "id": "grok-d8d7f0a7a232b5818e82ae19",
@@ -14372,7 +14387,24 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "terms": [
+          "protected Vercel deployment",
+          "Vercel SSO bypass",
+          "Vercel deployment authentication",
+          "Vercel Trusted Sources",
+          "vercel curl",
+          "VERCEL_OIDC_TOKEN",
+          "x-vercel-trusted-oidc-idp-token",
+          "Trusted Sources",
+          "Deployment Protection",
+          "access a protected deployment",
+          "test a protected preview",
+          "verify a protected production deployment",
+          "authenticate browser automation to Vercel"
+        ]
+      }
     },
     {
       "id": "grok-d5bdcef3a8523b2dad79cac2",
@@ -14395,7 +14427,56 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "imports": [
+          "ai",
+          "@ai-sdk/gateway"
+        ],
+        "terms": [
+          "model router",
+          "ai proxy",
+          "provider failover",
+          "llm gateway",
+          "gateway credits",
+          "virtual model",
+          "evaluation model",
+          "typesafe compatibility",
+          "AI Gateway",
+          "AI Gateway Credits",
+          "providerOptions.gateway",
+          "AI_GATEWAY_API_KEY",
+          "VERCEL_OIDC_TOKEN",
+          "model routing",
+          "BYOK",
+          "spend reporting",
+          "safetyIdentifier",
+          "Usage & Billing API",
+          "Virtual Models",
+          "vmc/<slug>",
+          "experimental_evaluate",
+          "POST /v1/evaluate",
+          "TypeSafe API",
+          "/typesafe/v1/systemone",
+          "add Vercel AI Gateway to an application",
+          "route AI models across providers",
+          "configure provider or model fallbacks",
+          "authenticate AI Gateway requests",
+          "track AI model costs and set budgets",
+          "debug AI Gateway requests and routing",
+          "connect coding agents to AI Gateway",
+          "give coding agents centrally managed model and provider configuration",
+          "create or update an AI Gateway virtual model",
+          "evaluate application state with typed questions",
+          "migrate an existing TypeSafe evaluation client to AI Gateway",
+          "find a model by modality, capability, price, or data retention",
+          "check AI Gateway credit balance or generation cost",
+          "configure reasoning or extended thinking across providers and API formats",
+          "add tool calling or function calling across API formats",
+          "get structured JSON output matching a schema",
+          "send images or PDFs to a model"
+        ]
+      }
     },
     {
       "id": "grok-9a5c969722c3b05c06188635",
@@ -14418,7 +14499,61 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "app/api/chat/**",
+          "app/api/completion/**",
+          "src/app/api/chat/**",
+          "src/app/api/completion/**",
+          "pages/api/chat.*",
+          "pages/api/chat/**",
+          "pages/api/completion.*",
+          "pages/api/completion/**",
+          "src/pages/api/chat.*",
+          "src/pages/api/chat/**",
+          "src/pages/api/completion.*",
+          "src/pages/api/completion/**",
+          "lib/ai/**",
+          "src/lib/ai/**",
+          "lib/ai.*",
+          "src/lib/ai.*",
+          "ai/**",
+          "apps/*/app/api/chat/**",
+          "apps/*/app/api/completion/**",
+          "apps/*/src/app/api/chat/**",
+          "apps/*/src/app/api/completion/**",
+          "apps/*/lib/ai/**",
+          "apps/*/src/lib/ai/**",
+          "lib/agent.*",
+          "src/lib/agent.*",
+          "app/actions/chat.*",
+          "src/app/actions/chat.*"
+        ],
+        "imports": [
+          "ai",
+          "@ai-sdk/*"
+        ],
+        "terms": [
+          "vercel ai",
+          "ai sdk",
+          "ai library",
+          "ai module",
+          "useChat",
+          "useCompletion",
+          "streamText",
+          "generateText",
+          "generateObject",
+          "CoreMessage",
+          "ToolLoopAgent",
+          "AI Gateway",
+          "add AI-powered text generation or chat to my app",
+          "stream responses from a language model to the UI",
+          "call tools and run agent loops with an LLM",
+          "generate structured JSON output from a prompt",
+          "build ai feature with streaming and tool calling"
+        ]
+      }
     },
     {
       "id": "grok-68ac709b5ea62ccb94ae6880",
@@ -14462,7 +14597,68 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "proxy.ts",
+          "proxy.js",
+          "src/proxy.ts",
+          "src/proxy.js",
+          "middleware.ts",
+          "middleware.js",
+          "src/middleware.ts",
+          "src/middleware.js",
+          "clerk.config.*",
+          "app/sign-in/**",
+          "app/sign-up/**",
+          "src/app/sign-in/**",
+          "src/app/sign-up/**",
+          "app/(auth)/**",
+          "src/app/(auth)/**",
+          "auth.config.*",
+          "auth.ts",
+          "auth.js",
+          "lib/auth.ts",
+          "src/lib/auth.ts",
+          "lib/auth-client.ts",
+          "src/lib/auth-client.ts",
+          "app/api/auth/[...all]/**",
+          "src/app/api/auth/[...all]/**"
+        ],
+        "imports": [
+          "@vercel/kms",
+          "better-auth"
+        ],
+        "terms": [
+          "authentication",
+          "login system",
+          "sign in",
+          "auth flow",
+          "sign in with vercel",
+          "passport",
+          "kms",
+          "NextAuth",
+          "Auth.js",
+          "Better Auth",
+          "betterAuth",
+          "authClient",
+          "JWT",
+          "OAuth",
+          "session",
+          "middleware",
+          "getServerSession",
+          "Vercel Passport",
+          "Okta",
+          "Microsoft Entra ID",
+          "Vercel KMS",
+          "signToken",
+          "add auth",
+          "protect routes",
+          "manage sessions",
+          "implement login",
+          "secure api endpoints"
+        ]
+      }
     },
     {
       "id": "grok-1737a10daf122d491beac03a",
@@ -14485,7 +14681,46 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          ".env.example",
+          ".env.sample",
+          ".env.template",
+          "README*",
+          "docs/**/setup*",
+          "package.json",
+          "drizzle.config.*",
+          "prisma/schema.prisma",
+          "auth.*",
+          "src/**/auth.*"
+        ],
+        "imports": [
+          "@neondatabase/serverless",
+          "drizzle-orm",
+          "@upstash/redis",
+          "@vercel/blob",
+          "@vercel/edge-config",
+          "@vercel/global-config",
+          "next-auth",
+          "@auth/core",
+          "better-auth"
+        ],
+        "terms": [
+          "project setup",
+          "repo init",
+          "getting started",
+          "scaffold",
+          "vercel link",
+          "env pull",
+          "database setup",
+          "first run",
+          "set up project",
+          "initialize repo",
+          "link vercel project",
+          "pull env vars"
+        ]
+      }
     },
     {
       "id": "grok-efa5d84511edbc767b15dcbe",
@@ -14508,7 +14743,30 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "imports": [
+          "botid",
+          "botid/*"
+        ],
+        "terms": [
+          "botid",
+          "vercel botid",
+          "invisible captcha",
+          "bot detection sdk",
+          "BotID",
+          "checkBotId",
+          "initBotId",
+          "BotIdClient",
+          "Deep Analysis",
+          "Kasada",
+          "protect an api route from bots",
+          "stop bots on signup or checkout",
+          "protect ai endpoint from bots",
+          "allow verified bots through botid",
+          "enable deep analysis"
+        ]
+      }
     },
     {
       "id": "grok-f8ea295785503242f32f71e4",
@@ -14531,7 +14789,28 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "terms": [
+          "build agents",
+          "agent builder",
+          "ai agent builder",
+          "eve agent builder",
+          "slack agent builder",
+          "eve",
+          "node_modules/eve/docs",
+          "defineAgent",
+          "defineTool",
+          "Vercel Connect",
+          "Slack Agent Skill",
+          "SLACK_CONNECTOR",
+          "build a new AI agent with eve",
+          "choose the default Vercel agent architecture",
+          "scaffold an eve agent application",
+          "add tools skills channels schedules or subagents to an agent",
+          "build a Slack agent with eve and Vercel Connect"
+        ]
+      }
     },
     {
       "id": "grok-b9a4d343fd2a16ed80973f43",
@@ -14554,7 +14833,26 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "terms": [
+          "cache reason",
+          "ppr state",
+          "cache hit rate",
+          "stale content",
+          "cacheReason",
+          "ppr_state",
+          "collapsed",
+          "draft_mode",
+          "prerender_bypass",
+          "stale_time",
+          "stale_tag",
+          "stale_error",
+          "why is my page stale",
+          "why is this request a bypass",
+          "why was this a cache miss"
+        ]
+      }
     },
     {
       "id": "grok-62bb4a8770ffd7017ed48932",
@@ -14577,7 +14875,75 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "app/api/chat/**",
+          "app/api/chat-bot/**",
+          "app/api/bot/**",
+          "app/api/slack/**",
+          "app/api/teams/**",
+          "app/api/discord/**",
+          "app/api/gchat/**",
+          "app/api/telegram/**",
+          "app/api/github-bot/**",
+          "app/api/linear-bot/**",
+          "app/api/webhooks/slack/**",
+          "app/api/webhooks/teams/**",
+          "app/api/webhooks/discord/**",
+          "app/api/webhooks/gchat/**",
+          "app/api/webhooks/telegram/**",
+          "app/api/webhooks/github/**",
+          "app/api/webhooks/linear/**",
+          "src/app/api/chat/**",
+          "src/app/api/chat-bot/**",
+          "src/app/api/bot/**",
+          "src/app/api/slack/**",
+          "src/app/api/teams/**",
+          "src/app/api/discord/**",
+          "src/app/api/gchat/**",
+          "src/app/api/telegram/**",
+          "lib/bot.*",
+          "lib/bot/**",
+          "src/lib/bot.*",
+          "src/lib/bot/**",
+          "lib/chat-bot/**",
+          "src/lib/chat-bot/**",
+          "bot/**",
+          "pages/api/bot.*",
+          "pages/api/bot/**",
+          "src/pages/api/bot.*",
+          "src/pages/api/bot/**",
+          "tests/**/bot*",
+          "test/**/bot*",
+          "fixtures/replay/**",
+          "apps/*/app/api/bot/**",
+          "apps/*/app/api/slack/**",
+          "apps/*/app/api/teams/**",
+          "apps/*/app/api/discord/**",
+          "apps/*/lib/bot/**",
+          "apps/*/src/lib/bot/**"
+        ],
+        "imports": [
+          "chat",
+          "@chat-adapter/*"
+        ],
+        "terms": [
+          "chat ui",
+          "chatbot",
+          "conversation interface",
+          "messaging component",
+          "useChat",
+          "Message",
+          "ChatUI",
+          "StreamingMessage",
+          "chat-sdk",
+          "build chatbot",
+          "add chat interface",
+          "create messaging ui",
+          "implement chat feature"
+        ]
+      }
     },
     {
       "id": "grok-2ff2566cc22cf0589374515d",
@@ -14621,7 +14987,24 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "terms": [
+          "page integrity",
+          "content security policy",
+          "csp",
+          "security headers",
+          "Page Integrity",
+          "Content-Security-Policy",
+          "Content-Security-Policy-Report-Only",
+          "Project Routes",
+          "add a content security policy",
+          "set csp header on vercel",
+          "change a header without redeploying",
+          "monitor third-party scripts",
+          "meet pci dss script requirements"
+        ]
+      }
     },
     {
       "id": "grok-0a9ea23debf68e820487dcfe",
@@ -14644,7 +15027,29 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "Dockerfile.vercel",
+          "Containerfile.vercel"
+        ],
+        "terms": [
+          "Vercel backend",
+          "backend architecture",
+          "backend framework",
+          "Vercel Functions",
+          "Vercel Services",
+          "Vercel Queues",
+          "Vercel Daemons",
+          "Vercel Workflow",
+          "Vercel Marketplace",
+          "container images",
+          "build a backend",
+          "choose backend products",
+          "deploy an existing API or server",
+          "select a Node.js or Python backend framework"
+        ]
+      }
     },
     {
       "id": "grok-cdfbf3781bbf4f8faf235638",
@@ -14667,7 +15072,25 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "terms": [
+          "Vercel application metrics",
+          "Vercel business metrics",
+          "function metrics",
+          "vc metrics",
+          "metric",
+          "@vercel/functions",
+          "Vercel Custom Metrics",
+          "Observability Plus",
+          "emit a custom metric",
+          "instrument a Vercel Function",
+          "query a custom metric",
+          "measure application behavior",
+          "add monitoring to an API route",
+          "replace a third-party metrics SDK in a Vercel Function"
+        ]
+      }
     },
     {
       "id": "grok-b7989389f88efe57b1dfdd29",
@@ -14690,7 +15113,33 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "vercel.json"
+        ],
+        "terms": [
+          "Vercel Daemons",
+          "daemon",
+          "background worker",
+          "long-running worker",
+          "queue consumer",
+          "daemons",
+          "instances",
+          "entrypoint",
+          "root",
+          "resources.requests.memory",
+          "VERCEL_OIDC_TOKEN_FILE",
+          "PollingQueueClient",
+          "run a long-running background worker on Vercel",
+          "run a queue consumer next to my app",
+          "deploy a Celery, Sidekiq, or BullMQ worker",
+          "configure the daemons key in vercel.json",
+          "scale daemon instances per region",
+          "handle SIGTERM for graceful shutdown",
+          "choose between Daemons, Functions, Queues, and Workflows"
+        ]
+      }
     },
     {
       "id": "grok-eae1e4a60cfee7012677af93",
@@ -14713,7 +15162,33 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          ".github/workflows/*.yml",
+          ".github/workflows/*.yaml",
+          ".gitlab-ci.yml",
+          "bitbucket-pipelines.yml",
+          "vercel.json",
+          "apps/*/vercel.json"
+        ],
+        "terms": [
+          "deploy",
+          "ci cd",
+          "continuous deployment",
+          "release pipeline",
+          "vercel deploy",
+          "preview",
+          "production",
+          "rollback",
+          "promote",
+          "CI workflow",
+          "deploy to vercel",
+          "set up ci cd",
+          "promote deployment",
+          "rollback deploy"
+        ]
+      }
     },
     {
       "id": "grok-a6a8d3dc4c89bb3175df4514",
@@ -14759,7 +15234,37 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          ".env",
+          ".env.*",
+          ".env.local",
+          ".env.production",
+          ".env.development",
+          ".env.test",
+          ".env.production.local",
+          ".env.development.local",
+          ".env.test.local",
+          ".env.example"
+        ],
+        "terms": [
+          "environment variables",
+          "env file",
+          "secrets",
+          "config vars",
+          "secret env var",
+          "sensitive env var",
+          ".env",
+          "vercel env",
+          "OIDC",
+          "environment variable",
+          "set env var",
+          "manage secrets",
+          "pull env vars",
+          "configure environment"
+        ]
+      }
     },
     {
       "id": "grok-d5ee06e20ffec02de6fe5e03",
@@ -14782,7 +15287,41 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          ".eve/**",
+          "agent/channels/eve.ts"
+        ],
+        "imports": [
+          "eve"
+        ],
+        "terms": [
+          "vercel eve",
+          "eve framework",
+          "durable agent framework",
+          "filesystem-first agent framework",
+          "eve agent application",
+          "agent runs observability",
+          "vercel agent-runs",
+          "eve",
+          "eve.dev",
+          "defineAgent",
+          "useEveAgent",
+          "node_modules/eve/docs",
+          ".eve",
+          "Agent Runs",
+          "Vercel MCP Agent Runs",
+          "build or design an eve durable AI agent",
+          "choose eve architecture for an agent application",
+          "scaffold an eve agent with tools skills and persistent sessions",
+          "add channels schedules sandboxes or subagents to an eve project",
+          "connect an eve agent to a browser frontend",
+          "debug eve project discovery or runtime behavior",
+          "inspect eve Agent Runs through Vercel MCP or CLI",
+          "fetch an eve agent run trace with tool calls and token usage"
+        ]
+      }
     },
     {
       "id": "grok-dcaf2b982b1667406a21a7d4",
@@ -14826,7 +15365,42 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "flags.ts",
+          "flags.tsx",
+          "lib/flags.ts",
+          "src/flags.ts",
+          "lib/flags/**",
+          "src/flags/**",
+          ".well-known/vercel/flags/**"
+        ],
+        "imports": [
+          "flags/next",
+          "flags/sveltekit",
+          "flags/react",
+          "flags",
+          "@flags-sdk/*",
+          "@vercel/flags"
+        ],
+        "terms": [
+          "flags sdk",
+          "flags/next",
+          "flags/sveltekit",
+          "flag adapters",
+          "Flags SDK",
+          "Flags Explorer",
+          "vercelAdapter",
+          "precompute",
+          "FLAGS_SECRET",
+          "declare a feature flag in code",
+          "connect a flag provider adapter",
+          "read flags from a connected project",
+          "precompute flags for static pages",
+          "set up flags explorer"
+        ]
+      }
     },
     {
       "id": "grok-174909e29de000e74346fb25",
@@ -14914,7 +15488,12 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "vercel.ts"
+        ]
+      }
     },
     {
       "id": "grok-b66b3fc6e10a6af6bf735723",
@@ -14937,7 +15516,28 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "integration.json"
+        ],
+        "terms": [
+          "vercel integrations",
+          "marketplace",
+          "third party services",
+          "add ons",
+          "vercel install",
+          "Vercel Marketplace",
+          "integration",
+          "vercel integration",
+          "unified billing",
+          "provider agent skills",
+          "install integration",
+          "manage marketplace",
+          "add third party service",
+          "discover integrations"
+        ]
+      }
     },
     {
       "id": "grok-c99dda1d0951be8e143544ff",
@@ -14960,7 +15560,37 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "microfrontends.json",
+          "microfrontends.jsonc",
+          "apps/*/microfrontends.json",
+          "apps/*/microfrontends.jsonc"
+        ],
+        "imports": [
+          "@vercel/microfrontends"
+        ],
+        "terms": [
+          "microfrontends",
+          "multi-zones",
+          "multi zones",
+          "mfe",
+          "microfrontend routing",
+          "cross-zone navigation",
+          "microfrontends.json",
+          "@vercel/microfrontends",
+          "default app",
+          "child app",
+          "asset prefix",
+          "microfrontends group",
+          "split app into microfrontends",
+          "set up microfrontends",
+          "configure microfrontends.json",
+          "add path routing between projects",
+          "share layout across microfrontends"
+        ]
+      }
     },
     {
       "id": "grok-f6a805daf30058caaea015cc",
@@ -14983,7 +15613,20 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "terms": [
+          "offload work to vercel sandbox",
+          "remote build machine",
+          "remote test runner",
+          "Vercel Sandbox",
+          "vercel sandbox CLI",
+          "snapshot",
+          "offload builds and tests to a sandbox",
+          "shard a test suite across machines",
+          "run parallel experiments remotely"
+        ]
+      }
     },
     {
       "id": "grok-d016338621acc7dc961811eb",
@@ -15006,7 +15649,39 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "app/api/queues/**",
+          "src/app/api/queues/**",
+          "pages/api/queues/**",
+          "lib/queue.*",
+          "src/lib/queue.*",
+          "lib/queues/**",
+          "src/lib/queues/**"
+        ],
+        "imports": [
+          "@vercel/queue"
+        ],
+        "terms": [
+          "queues",
+          "message queue",
+          "background jobs",
+          "event streaming",
+          "pub sub",
+          "Vercel Queues",
+          "@vercel/queue",
+          "topic",
+          "consumer group",
+          "handleCallback",
+          "experimentalTriggers",
+          "defer work to a queue",
+          "process background jobs",
+          "fan out events to consumers",
+          "retry failed jobs",
+          "buffer traffic spikes"
+        ]
+      }
     },
     {
       "id": "grok-e4d98ade58ada664f00edcd4",
@@ -15029,7 +15704,42 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "src/components/**/*.tsx",
+          "src/components/**/*.jsx",
+          "app/components/**/*.tsx",
+          "app/components/**/*.jsx",
+          "components/**/*.tsx",
+          "components/**/*.jsx",
+          "src/ui/**/*.tsx",
+          "lib/components/**/*.tsx"
+        ],
+        "imports": [
+          "react",
+          "react-dom"
+        ],
+        "terms": [
+          "react review",
+          "react performance",
+          "nextjs performance",
+          "react patterns",
+          "hooks",
+          "React",
+          "Next.js",
+          "TSX",
+          "component",
+          "waterfall",
+          "bundle size",
+          "re-render",
+          "review react code for performance",
+          "eliminate request waterfalls",
+          "reduce bundle size",
+          "reduce re-renders",
+          "optimize react"
+        ]
+      }
     },
     {
       "id": "grok-d1d3da01437af1a4fd29cacd",
@@ -15073,7 +15783,45 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "middleware.ts",
+          "middleware.js",
+          "middleware.mts",
+          "middleware.mjs",
+          "proxy.ts",
+          "proxy.js",
+          "proxy.mts",
+          "proxy.mjs",
+          "src/middleware.ts",
+          "src/middleware.js",
+          "src/middleware.mts",
+          "src/middleware.mjs",
+          "src/proxy.ts",
+          "src/proxy.js",
+          "src/proxy.mts",
+          "src/proxy.mjs",
+          "vercel.json",
+          "apps/*/vercel.json",
+          "vercel.ts",
+          "vercel.mts"
+        ],
+        "terms": [
+          "request interceptor",
+          "middleware",
+          "rewrite rules",
+          "redirect rules",
+          "rewrite",
+          "redirect",
+          "personalization",
+          "Edge",
+          "intercept requests",
+          "add middleware",
+          "configure rewrites",
+          "set up redirects"
+        ]
+      }
     },
     {
       "id": "grok-f5593979bb8e72056b9dbec9",
@@ -15096,7 +15844,29 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "lib/cache/**",
+          "src/lib/cache/**",
+          "lib/cache.*",
+          "src/lib/cache.*"
+        ],
+        "terms": [
+          "cache api",
+          "kv cache",
+          "region cache",
+          "tag invalidation",
+          "Runtime Cache",
+          "tag-based invalidation",
+          "key-value",
+          "cache",
+          "add caching",
+          "cache api response",
+          "invalidate cache",
+          "set up runtime cache"
+        ]
+      }
     },
     {
       "id": "grok-e7323cfb24e8ec56560f8d77",
@@ -15119,7 +15889,35 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          ".github/workflows/vercel*.yml",
+          ".github/workflows/vercel*.yaml",
+          ".github/workflows/deploy*.yml",
+          ".github/workflows/deploy*.yaml",
+          ".github/workflows/preview*.yml",
+          ".github/workflows/preview*.yaml"
+        ],
+        "terms": [
+          "ai code review",
+          "production debugger",
+          "dashboard chat",
+          "slack agent",
+          "vercel ai tools",
+          "pr analyzer",
+          "Vercel Agent",
+          "code review",
+          "Security Review",
+          "incident investigation",
+          "approved actions",
+          "set up vercel agent",
+          "automate code review",
+          "investigate incident",
+          "read security review findings",
+          "configure ai tools"
+        ]
+      }
     },
     {
       "id": "grok-c4c1bbbe6d8a00358d7abd8a",
@@ -15142,7 +15940,34 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "vercel.json",
+          "vercel.ts",
+          ".vercel/**",
+          ".vercelignore",
+          "now.json"
+        ],
+        "terms": [
+          "vercel command line",
+          "vc cli",
+          "deploy command",
+          "vercel terminal",
+          "vercel CLI",
+          "vercel deploy",
+          "vercel env",
+          "vercel link",
+          "vercel logs",
+          "vercel metrics",
+          "vercel traces",
+          "vercel security",
+          "deploy from cli",
+          "link project",
+          "manage domains",
+          "view logs from terminal"
+        ]
+      }
     },
     {
       "id": "grok-ff81354c73801522dc976bd7",
@@ -15186,7 +16011,57 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "agent/connections/**",
+          "agent/channels/**"
+        ],
+        "imports": [
+          "@vercel/connect",
+          "@vercel/connect/eve",
+          "@vercel/connect/ai-sdk",
+          "@vercel/connect/mcp",
+          "@vercel/connect/tanstack-ai",
+          "@vercel/connect/chat",
+          "@vercel/connect/authjs",
+          "@vercel/connect/betterauth"
+        ],
+        "terms": [
+          "vercel connect",
+          "oauth helper",
+          "third-party tokens",
+          "connect sdk",
+          "mcp connector",
+          "Vercel Connect",
+          "getToken",
+          "@vercel/connect",
+          "@vercel/passport",
+          "requireIdentity",
+          "Passport",
+          "OAuth",
+          "Slack",
+          "GitHub",
+          "MCP",
+          "Snowflake",
+          "eve",
+          "connector",
+          "project link",
+          "installation",
+          "get slack token",
+          "get github oauth token",
+          "wire up third-party oauth",
+          "add slack channel to agent",
+          "connect to oauth provider",
+          "obtain api credentials",
+          "connect to mcp server",
+          "set up mcp connection",
+          "add snowflake connection",
+          "connect an AI SDK app to an authenticated MCP server",
+          "configure Connect triggers",
+          "get a provider token for a Passport-authenticated user"
+        ]
+      }
     },
     {
       "id": "grok-8e43e5ad01b7f814a50e5e67",
@@ -15209,7 +16084,36 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "terms": [
+          "ddos protection",
+          "waf rules",
+          "bot protection",
+          "rate limiting",
+          "attack mode",
+          "ip allowlist",
+          "traffic filtering",
+          "verified bots",
+          "owasp core ruleset",
+          "Vercel Firewall",
+          "Vercel WAF",
+          "DDoS",
+          "Attack Mode",
+          "Bot Protection",
+          "Managed Rulesets",
+          "System Bypass",
+          "JA3",
+          "JA4",
+          "protect from ddos",
+          "block malicious traffic",
+          "configure firewall",
+          "rate limit api",
+          "allow bot through firewall",
+          "enable attack mode",
+          "publish firewall rule"
+        ]
+      }
     },
     {
       "id": "grok-3419ed5fac61c9eba47d189b",
@@ -15232,7 +16136,31 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "imports": [
+          "@vercel/flags-core"
+        ],
+        "terms": [
+          "feature flags",
+          "feature toggles",
+          "vercel flags",
+          "a/b testing",
+          "flags core",
+          "Vercel Flags",
+          "vercel flags CLI",
+          "@vercel/flags-core",
+          "OpenFeature",
+          "FLAGS_SECRET",
+          "SDK keys",
+          "add a feature flag",
+          "run an a/b test",
+          "gate a feature",
+          "roll out gradually",
+          "manage flags from cli",
+          "archive a feature flag"
+        ]
+      }
     },
     {
       "id": "grok-8ed7a5859b46a327c8911dec",
@@ -15276,7 +16204,67 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "api/**/*.*",
+          "pages/api/**",
+          "src/pages/api/**",
+          "app/**/route.*",
+          "src/app/**/route.*",
+          "apps/*/api/**/*.*",
+          "apps/*/app/**/route.*",
+          "apps/*/src/app/**/route.*",
+          "apps/*/pages/api/**",
+          "vercel.json",
+          "apps/*/vercel.json",
+          "vercel.ts",
+          "apps/*/vercel.ts",
+          "Dockerfile.vercel",
+          "*/Dockerfile.vercel",
+          "Containerfile.vercel",
+          "*/Containerfile.vercel"
+        ],
+        "imports": [
+          "ws",
+          "socket.io",
+          "socket.io-client"
+        ],
+        "terms": [
+          "serverless functions",
+          "api routes",
+          "edge functions",
+          "lambda",
+          "websockets",
+          "socket.io",
+          "docker",
+          "dockerfile",
+          "container images",
+          "function timeout",
+          "max duration",
+          "bundle size",
+          "hobby limits",
+          "Serverless Functions",
+          "Edge Functions",
+          "Fluid Compute",
+          "Long-duration functions",
+          "Large functions",
+          "Container Images",
+          "Vercel Container Registry",
+          "streaming",
+          "WebSockets",
+          "Cron Jobs",
+          "create serverless function",
+          "configure function runtime",
+          "optimize cold starts",
+          "add api route",
+          "serve a websocket connection",
+          "run a function for longer than 5 minutes",
+          "deploy a dockerfile",
+          "fix a function that exceeds the bundle size limit",
+          "check plan limits for functions"
+        ]
+      }
     },
     {
       "id": "grok-a6dcad719b4a50b85c719cb6",
@@ -15299,7 +16287,30 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "imports": [
+          "@vercel/sandbox"
+        ],
+        "terms": [
+          "code sandbox",
+          "microvm",
+          "isolated execution",
+          "safe code runner",
+          "desktop streaming",
+          "screen-relay",
+          "Vercel Sandbox",
+          "Firecracker",
+          "microVM",
+          "run untrusted code",
+          "execute code safely",
+          "create sandbox",
+          "isolate code execution",
+          "stream a sandbox desktop to a browser",
+          "run a graphical application in a sandbox",
+          "let an agent control a desktop"
+        ]
+      }
     },
     {
       "id": "grok-c55dcc1522ee6b2b341a3ff0",
@@ -15343,7 +16354,42 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "vercel.json",
+          "app/api/schedules/**",
+          "src/app/api/schedules/**",
+          "api/schedules/**",
+          "lib/schedules.*",
+          "src/lib/schedules.*",
+          "lib/schedules/**",
+          "src/lib/schedules/**"
+        ],
+        "imports": [
+          "@vercel/schedules"
+        ],
+        "terms": [
+          "schedules",
+          "cron",
+          "cron jobs",
+          "scheduled functions",
+          "recurring jobs",
+          "one-time jobs",
+          "Vercel Schedules",
+          "@vercel/schedules",
+          "handleSchedule",
+          "schedule/v1beta",
+          "Schedules.create",
+          "vercel schedules",
+          "run code on a schedule",
+          "run a function every hour",
+          "send a reminder at a specific time",
+          "create a schedule for each user",
+          "migrate cron jobs to schedules",
+          "pause or run a schedule now"
+        ]
+      }
     },
     {
       "id": "grok-5c612e26935971491cdeca38",
@@ -15366,7 +16412,33 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "vercel.json",
+          "apps/*/vercel.json"
+        ],
+        "terms": [
+          "Vercel Services",
+          "multi-service project",
+          "polyglot project",
+          "service binding",
+          "service rewrite",
+          "services",
+          "bindings",
+          "destination.service",
+          "root",
+          "experimentalServices",
+          "deploy frontend and backend together in one project",
+          "configure the services key in vercel.json",
+          "configure service rewrites",
+          "call the backend privately with a service binding",
+          "keep a service private with no public route",
+          "serve a service on a subdomain",
+          "strip a route prefix before it reaches the backend service",
+          "run all services locally"
+        ]
+      }
     },
     {
       "id": "grok-014f15f4fefa665d46a6fadc",
@@ -15389,7 +16461,59 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "lib/blob/**",
+          "lib/storage/**",
+          "src/lib/blob/**",
+          "src/lib/storage/**",
+          "lib/blob.*",
+          "lib/storage.*",
+          "lib/edge-config.*",
+          "lib/global-config.*",
+          "src/lib/blob.*",
+          "src/lib/storage.*",
+          "src/lib/edge-config.*",
+          "src/lib/global-config.*",
+          "supabase/**",
+          "lib/supabase.*",
+          "src/lib/supabase.*",
+          "prisma/schema.prisma",
+          "prisma/**"
+        ],
+        "imports": [
+          "@vercel/blob",
+          "@vercel/edge-config",
+          "@vercel/global-config",
+          "@neondatabase/serverless",
+          "@upstash/redis",
+          "@vercel/kv",
+          "@vercel/postgres",
+          "@supabase/supabase-js",
+          "@prisma/client",
+          "@prisma/orm-postgres"
+        ],
+        "terms": [
+          "database",
+          "blob storage",
+          "redis",
+          "postgres",
+          "Blob",
+          "Global Config",
+          "Edge Config",
+          "Neon Postgres",
+          "Upstash Redis",
+          "Vercel Storage",
+          "add storage",
+          "set up database",
+          "create a redis database",
+          "create a postgres database",
+          "configure blob storage",
+          "use global config",
+          "use edge config"
+        ]
+      }
     },
     {
       "id": "grok-73c4d191c102feaf6256ec8e",
@@ -15412,7 +16536,35 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "imports": [
+          "@vercel/otel",
+          "@opentelemetry/api"
+        ],
+        "terms": [
+          "Vercel Tracing",
+          "always-on tracing",
+          "vc traces",
+          "Vercel OpenTelemetry",
+          "@vercel/otel",
+          "@opentelemetry/api",
+          "vercel traces search",
+          "vercel traces inspect",
+          "vercel traces config",
+          "vercel traces create",
+          "vercel curl --trace",
+          "set up OpenTelemetry for a Vercel project",
+          "wire @vercel/otel into a framework's server startup hook",
+          "add custom spans around application operations",
+          "turn on spans from the AI SDK, Flags SDK, or database clients",
+          "connect disconnected traces across services",
+          "configure trace sampling",
+          "verify instrumentation by inspecting a collected trace",
+          "debug failed requests or production errors using traces",
+          "make a slow API route or server function faster"
+        ]
+      }
     },
     {
       "id": "grok-03a7bdf2bacd27c017f39ef1",
@@ -15435,7 +16587,24 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "terms": [
+          "end to end test",
+          "full stack verify",
+          "flow test",
+          "integration check",
+          "browser",
+          "API",
+          "data flow",
+          "end-to-end",
+          "verification",
+          "verify full flow",
+          "test end to end",
+          "check if app works",
+          "validate implementation"
+        ]
+      }
     },
     {
       "id": "grok-4efb579d77e3376a0a10b45b",
@@ -15458,7 +16627,38 @@
         "vercel"
       ],
       "disableModelInvocation": false,
-      "userInvocable": true
+      "userInvocable": true,
+      "discovery": {
+        "pathPatterns": [
+          "lib/workflow/**",
+          "src/lib/workflow/**",
+          "lib/workflow.*",
+          "src/lib/workflow.*",
+          "workflow.*",
+          "*workflow*"
+        ],
+        "imports": [
+          "workflow",
+          "@workflow/*",
+          "*workflow*"
+        ],
+        "terms": [
+          "durable workflow",
+          "long running task",
+          "step function",
+          "orchestration",
+          "Workflow SDK",
+          "Workflow DevKit",
+          "WDK",
+          "step",
+          "pause/resume",
+          "durable",
+          "build workflow",
+          "add retry logic",
+          "create durable task",
+          "implement step function"
+        ]
+      }
     },
     {
       "id": "grok-d4929771c35701cdc63baf3c",

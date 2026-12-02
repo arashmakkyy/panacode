@@ -144,6 +144,7 @@ def runtime_skill_roots(reference, root):
 
 def portable_skill(reference, source, checkout, file, object_id, content):
     metadata = reference.parse_frontmatter(in_scope(checkout, file))
+    frontmatter = re.match(r"^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)", content.decode("utf-8-sig", errors="replace"))
     folder = pathlib.PurePosixPath(file).parent
     identity = (source["repository"] + "\0" + file).encode()
     return {
@@ -162,6 +163,7 @@ def portable_skill(reference, source, checkout, file, object_id, content):
         "runtimePlugins": [],
         "disableModelInvocation": metadata.get("disable-model-invocation", "").lower() == "true",
         "userInvocable": metadata.get("user-invocable", "").lower() != "false",
+        **({"frontmatter": frontmatter[1]} if frontmatter else {}),
     }
 
 

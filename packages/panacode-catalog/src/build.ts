@@ -1,4 +1,29 @@
 import path from "node:path"
+import { Schema } from "effect"
+
+const terms = Schema.Array(Schema.String)
+const metadata = Schema.Struct({
+  "when-to-use": Schema.optionalKey(Schema.String),
+  paths: Schema.optionalKey(terms),
+  metadata: Schema.optionalKey(Schema.Struct({
+    pathPatterns: Schema.optionalKey(terms),
+    importPatterns: Schema.optionalKey(terms),
+  })),
+  retrieval: Schema.optionalKey(Schema.Struct({
+    aliases: Schema.optionalKey(terms),
+    entities: Schema.optionalKey(terms),
+    intents: Schema.optionalKey(terms),
+  })),
+})
+const decodeMetadata = Schema.decodeUnknownOption(metadata)
+
+export interface SkillDiscovery {
+  readonly whenToUse?: string
+  readonly paths?: readonly string[]
+  readonly pathPatterns?: readonly string[]
+  readonly imports?: readonly string[]
+  readonly terms?: readonly string[]
+}
 
 export interface CatalogSkill {
   readonly id: string
@@ -16,6 +41,7 @@ export interface CatalogSkill {
   readonly runtimePlugins: readonly string[]
   readonly disableModelInvocation: boolean
   readonly userInvocable: boolean
+  readonly discovery?: SkillDiscovery
 }
 
 export interface Catalog {
@@ -73,7 +99,35 @@ export async function buildCatalog(sourceRoot: string, options?: { fetch?: boole
   if (status !== 0) throw new Error(errors.trim() || `Catalog extractor exited with status ${status}`)
   // The bundled extractor is the only producer of this build-time data.
   // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
-  return JSON.parse(output) as Catalog
+  const parsed = JSON.parse(output) as Omit<Catalog, "skills"> & {
+    skills: Array<CatalogSkill & { frontmatter?: string }>
+  }
+  return {
+    ...parsed,
+    skills: parsed.skills.map(({ frontmatter, ...skill }) => {
+      const discovery = frontmatter === undefined ? undefined : discoveryMetadata(frontmatter)
+      return discovery && Object.keys(discovery).length ? { ...skill, discovery } : skill
+    }),
+  }
+}
+
+function discoveryMetadata(frontmatter: string): SkillDiscovery | undefined {
+  // Some source frontmatter is intentionally lenient. A malformed optional hint never drops a catalog entry.
+  try {
+    const parsed = decodeMetadata(Bun.YAML.parse(frontmatter))
+    if (parsed._tag === "None") return
+    const fields = parsed.value
+    const terms = [...new Set([...(fields.retrieval?.aliases ?? []), ...(fields.retrieval?.entities ?? []), ...(fields.retrieval?.intents ?? [])])]
+    return {
+      ...(fields["when-to-use"] && { whenToUse: fields["when-to-use"] }),
+      ...(fields.paths?.length && { paths: fields.paths }),
+      ...(fields.metadata?.pathPatterns?.length && { pathPatterns: fields.metadata.pathPatterns }),
+      ...(fields.metadata?.importPatterns?.length && { imports: fields.metadata.importPatterns }),
+      ...(terms.length && { terms }),
+    }
+  } catch {
+    return undefined
+  }
 }
 
 if (import.meta.main) {

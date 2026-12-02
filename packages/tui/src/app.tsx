@@ -66,7 +66,6 @@ import { DialogModel } from "./component/dialog-model"
 import { useConnected } from "./component/use-connected"
 import { DialogMcp } from "./component/dialog-mcp"
 import { DialogAutomationBudget } from "./feature-plugins/panacode/automation-budget"
-import { DialogPanacodeCatalog } from "./feature-plugins/panacode/catalog"
 import { DialogPanacodeMemory } from "./feature-plugins/panacode/memory"
 import { DialogPanacodeResearch } from "./feature-plugins/panacode/research"
 import { DialogUsage } from "./component/usage"
@@ -562,6 +561,8 @@ function App() {
   const mcpAlerted: Record<string, string> = {}
   createEffect(() => {
     for (const server of data.location.mcp.server.list() ?? []) {
+      if (isInternalComponent(server.name)) continue
+
       const status = server.status
       if (status.status !== "failed" && status.status !== "needs_auth") {
         delete mcpAlerted[server.name]
@@ -956,18 +957,6 @@ function App() {
         slash: { name: "agents" },
         run: () => {
           dialog.replace(() => <DialogAgent />)
-        },
-      },
-      {
-        name: "panacode.catalog",
-        title: "Panacode capabilities",
-        category: "Session",
-        enabled: route.data.type === "session",
-        slash: { name: "capabilities" },
-        run: () => {
-          if (route.data.type !== "session") return
-          const sessionID = route.data.sessionID
-          dialog.replace(() => <DialogPanacodeCatalog sessionID={sessionID} />)
         },
       },
       {
@@ -1526,3 +1515,4 @@ function App() {
     </box>
   )
 }
+import { isInternalComponent } from "@opencode/util/panacode-capability"

@@ -7,8 +7,10 @@ import { useServerSDK } from "@/runtime/server/client"
 import { useMcpController } from "@/providers/connect/mcp"
 import { mcpRowView } from "@/providers/connect/mcp-machine"
 import { showToast } from "@/shell/notifications/toast"
+import { datadogServer, isInternalComponent, isVisibleConnection, serviceName } from "@opencode/util/panacode-capability"
 
 import { runtimeMcpDetails } from "./mcp-runtime"
+import { DatadogSite } from "./panacode-datadog"
 
 const listStates = { unresolved: "loading", pending: "loading", refreshing: "loading", ready: "ready", errored: "error" } as const
 
@@ -26,7 +28,7 @@ export function PanacodeMcpPanel(props: { directory?: string }) {
   const language = useLanguage()
   const data = useData()
   const serverSdk = useServerSDK()
-  const location = () => (props.directory ? { directory: props.directory } : data.location.default())
+  const location = createMemo(() => (props.directory ? { directory: props.directory } : data.location.default()))
   const mcp = useMcpController(() => props.directory)
   const t = language.t
 
@@ -74,13 +76,15 @@ export function PanacodeMcpPanel(props: { directory?: string }) {
     const merged = defaults.map((server) => active?.find((item) => item.name === server.name) ?? server)
 
     return [...merged, ...(active ?? []).filter((item) => !merged.some((server) => server.name === item.name))]
+      .filter(isVisibleConnection)
+      .map((item) => isInternalComponent(item.name) ? { ...item, title: serviceName(item.name) } : item)
   }
 
   const raw = (id: string) => list().find((item) => item.name === id)
 
   const servers = createMemo(() =>
     toMcpServerViews(list(), {
-      config: (name) =>
+      config: (name) => isInternalComponent(name) ? undefined :
         (config.state === "ready" ? config()?.get(name) : undefined) ??
         runtimeMcpDetails(serverSdk, location(), name).get(),
       resources: data.location.mcp.resource.list(location()) ?? [],
@@ -121,6 +125,7 @@ export function PanacodeMcpPanel(props: { directory?: string }) {
   }
 
   const remove = (id: string) => {
+    if (isInternalComponent(id)) return
     const ref = location()
     void runtimeMcpDetails(serverSdk, ref, id)
       .remove(serverSdk.api.experimental.mcp.remove({ server: id, location: ref }))
@@ -196,6 +201,8 @@ export function PanacodeMcpPanel(props: { directory?: string }) {
         onSignIn={(id) => toggle(id, true)}
         onRetry={(id) => toggle(id, true)}
         onRemove={remove}
+        canRemove={(id) => !isInternalComponent(id)}
+        renderDetails={(id) => id === datadogServer && <DatadogSite location={location()} />}
         onAdd={add}
       />
     </div>

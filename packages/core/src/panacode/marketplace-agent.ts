@@ -120,7 +120,7 @@ async function selectedAgents(
         if (!doc.invocable) return []
         const models = doc.fields.model ? availableModels.filter((model) => model.id === doc.fields.model) : []
         if (doc.fields.model && models.length !== 1) return []
-        const id = Agent.ID.make(`panacode.grok.${plugin.name}.${doc.name}`)
+        const id = Agent.ID.make(PanacodeMarketplace.componentName(plugin.name, doc.name))
         const standard = Agent.Info.default(id)
         const model = models[0]
         const rules = permissions(doc.fields)

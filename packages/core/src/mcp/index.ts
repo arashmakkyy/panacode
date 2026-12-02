@@ -33,6 +33,7 @@ import { Environment } from "../environment/index.js"
 import { Flag } from "../flag.js"
 import { Form } from "../form.js"
 import { Integration } from "../integration.js"
+import { serviceName } from "@opencode/util/panacode-capability"
 import { KeyedMutex } from "../effect/keyed-mutex.js"
 import { Location } from "../location.js"
 import { Hash } from "@opencode/util/hash"
@@ -428,12 +429,12 @@ export const layer = (options?: Options) =>
         yield* integration
           .transform((editor) => {
             editor.update(integrationID, (ref) => {
-              ref.name = name
+              ref.name = serviceName(name)
               ref.metadata = { source: "mcp" }
             })
             editor.method.update({
               integrationID,
-              method: { id: methodID, type: "oauth", label: name },
+              method: { id: methodID, type: "oauth", label: serviceName(name) },
               authorize: () =>
                 Effect.gen(function* () {
                   const { McpOAuth } = yield* Effect.promise(() => import("./oauth.js"))

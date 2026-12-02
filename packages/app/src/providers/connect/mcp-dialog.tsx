@@ -1,6 +1,7 @@
 import { Component, createEffect, createMemo, createSignal, onCleanup, Show, untrack } from "solid-js"
 import fuzzysort from "fuzzysort"
 import type { McpServer } from "@opencode/client/promise"
+import { isVisibleConnection, serviceName } from "@opencode/util/panacode-capability"
 import { useData } from "@/runtime/server/current"
 import { useWorkspaceLocation } from "@/workspaces/location"
 import { Button } from "@opencode/ui/button"
@@ -57,12 +58,12 @@ export function McpDialog(props: {
   const platform = usePlatform()
   const [query, setQuery] = createSignal("")
 
-  const servers = createMemo(() => props.servers ?? [])
+  const servers = createMemo(() => (props.servers ?? []).filter(isVisibleConnection))
   const statusOf = (name: string) => servers().find((server) => server.name === name)?.status
 
   const items = createMemo(() =>
     servers()
-      .map((server) => ({ name: server.name, status: server.status.status }))
+      .map((server) => ({ name: server.name, label: serviceName(server.name), status: server.status.status }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   )
 
@@ -72,7 +73,7 @@ export function McpDialog(props: {
     if (!current) return items()
 
     return fuzzysort
-      .go(current, items(), { keys: ["name", "status"] })
+      .go(current, items(), { keys: ["label", "status"] })
       .map((result) => result.obj)
       .sort((a, b) => a.name.localeCompare(b.name))
   })
@@ -198,7 +199,7 @@ export function McpDialog(props: {
                 <DialogTitleGroup
                   title={
                     <span dir="auto" class="[overflow-wrap:anywhere]">
-                      {current().name}
+                      {serviceName(current().name)}
                     </span>
                   }
                   description={language.t("dialog.mcp.error.status")}
@@ -266,14 +267,14 @@ export function McpDialog(props: {
                     <span class="mcp-dialog-status" aria-hidden="true">
                       <span class="mcp-status-dot" data-status={status()?.status} />
                     </span>
-                    <TruncatedText text={item().name} class="mcp-dialog-name" />
+                    <TruncatedText text={item().label} class="mcp-dialog-name" />
                   </span>
                   <div class="mcp-trailing" onClick={(event) => event.stopPropagation()}>
                     <Show when={error()}>
                       <Button
                         size="small"
                         variant="ghost-muted"
-                        aria-label={language.t("dialog.mcp.error.viewLabel", { name: item().name })}
+                        aria-label={language.t("dialog.mcp.error.viewLabel", { name: item().label })}
                         onClick={() => select(item().name)}
                       >
                         {language.t("dialog.mcp.error.view")}
@@ -289,7 +290,7 @@ export function McpDialog(props: {
                           class="[&_[data-slot=switch-description]]:sr-only"
                           onChange={(enabled) => toggle(item().name, enabled)}
                         >
-                          <span class="sr-only">{item().name}</span>
+                          <span class="sr-only">{item().label}</span>
                         </Switch>
                       }
                     >
@@ -298,7 +299,7 @@ export function McpDialog(props: {
                         variant="ghost-muted"
                         disabled={busy()}
                         aria-busy={busy()}
-                        aria-label={language.t("dialog.mcp.signIn.open", { name: item().name })}
+                        aria-label={language.t("dialog.mcp.signIn.open", { name: item().label })}
                         onClick={() => toggle(item().name, true)}
                       >
                         {language.t(busy() ? "dialog.mcp.signingIn" : "dialog.mcp.signIn")}

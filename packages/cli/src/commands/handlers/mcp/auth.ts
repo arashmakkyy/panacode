@@ -10,6 +10,8 @@ import { handlePromptErrors, prompt, requireInteractive } from "../../../ui/prom
 import { answerForm } from "../auth/form"
 import { oauthLogin } from "../auth/login"
 import { loadIntegrations, request } from "../auth/shared"
+import { serviceName, datadogServer } from "@opencode/util/panacode-capability"
+import { resolveServer } from "./resolve"
 
 const location = { directory: process.cwd() }
 
@@ -35,7 +37,7 @@ const authenticate = Effect.fn("cli.mcp.auth.run")(function* (name?: string) {
     return
   }
 
-  const server = name ? servers.data.find((item) => item.name === name) : undefined
+  const server = name ? resolveServer(servers.data, name) : undefined
   if (name && !server) return yield* Effect.fail(new Error(`MCP server not found: ${name}`))
   const integrationID = server
     ? server.integrationID
@@ -44,6 +46,8 @@ const authenticate = Effect.fn("cli.mcp.auth.run")(function* (name?: string) {
   const method = integration?.methods.find(
     (candidate): candidate is IntegrationOAuthMethod => candidate.type === "oauth",
   )
+  if ((!integration || !method) && server?.name === datadogServer && server.status.status === "disabled")
+    return yield* Effect.fail(new Error("Choose a Datadog site with panacode capability datadog"))
   if (!integration || !method)
     return yield* Effect.fail(new Error(`MCP server "${name}" is not an OAuth-capable remote server`))
 
@@ -94,7 +98,7 @@ export function mcpAuthChoices(servers: McpServer[], integrations: IntegrationIn
       return [
         {
           value: integration.id,
-          label: server.name,
+          label: serviceName(server.name),
           category: "MCP" as const,
           connected: integration.connections.length > 0,
           hint: statusHint(server.status),

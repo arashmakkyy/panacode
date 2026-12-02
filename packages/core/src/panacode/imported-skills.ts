@@ -1,6 +1,7 @@
 export * as ImportedSkills from "./imported-skills.js"
 
 import { createStore } from "@panacode/catalog/store"
+import { isInternalSkill } from "@opencode/util/panacode-capability"
 import { Effect } from "effect"
 import path from "node:path"
 import { Config } from "../config.js"
@@ -11,12 +12,24 @@ import { Permission } from "../permission.js"
 import { AbsolutePath } from "../schema.js"
 import { SkillNotFoundError } from "../session/error.js"
 import { Skill } from "../skill.js"
+import { canonical } from "./skill-matching.js"
 
-export function matches(id: string) {
-  return /^grok-[0-9a-f]{24}$/.test(id)
-}
+export const matches = isInternalSkill
 
 export type Services = Config.Service | Flag.Service | Permission.Service
+
+export const resolveName = Effect.fn("ImportedSkills.resolveName")(function* (data: string, name: Skill.ID) {
+  const flag = yield* Flag.Service
+  if (!(yield* flag.enabled("panacode_capabilities"))) return
+  const { inventory } = yield* Effect.promise(() => import("@panacode/catalog/inventory"))
+  const store = createStore(path.join(data, "capabilities"))
+  return yield* Effect.tryPromise(async () => {
+    const active = await store.activeInventory(inventory)
+    const normalized = name.toLowerCase()
+    const matches = canonical(active.skills.filter((entry) => entry.name.toLowerCase() === normalized))
+    return matches.length === 1 ? Skill.ID.make(matches[0].id) : undefined
+  }).pipe(Effect.orElseSucceed(() => undefined))
+})
 
 export function permitted(statements: ReturnType<typeof ManagedPolicy.statements>, id: string) {
   return (

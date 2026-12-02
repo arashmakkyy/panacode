@@ -986,6 +986,8 @@ export const dict = {
   "panacode.orch.lanes.one": "۱ مسیر",
   "panacode.orch.lanes.other": "{{count}} مسیر موازی",
   "panacode.mcp.title": "سرورهای MCP",
+  "panacode.mcp.datadogSite": "سایت Datadog",
+  "panacode.mcp.chooseSite": "انتخاب سایت",
   "panacode.mcp.add": "افزودن سرور",
   "panacode.mcp.summary": "{{connected}} از {{total}} وصل",
   "panacode.mcp.resources.one": "۱ منبع",

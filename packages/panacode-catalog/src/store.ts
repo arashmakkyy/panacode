@@ -53,6 +53,13 @@ const Inventory = Schema.Struct({
       runtimePlugins: Schema.Array(Schema.String),
       disableModelInvocation: Schema.Boolean,
       userInvocable: Schema.Boolean,
+      discovery: Schema.optionalKey(Schema.Struct({
+        whenToUse: Schema.optionalKey(Schema.String),
+        paths: Schema.optionalKey(Schema.Array(Schema.String)),
+        pathPatterns: Schema.optionalKey(Schema.Array(Schema.String)),
+        imports: Schema.optionalKey(Schema.Array(Schema.String)),
+        terms: Schema.optionalKey(Schema.Array(Schema.String)),
+      })),
     }),
   ),
 })

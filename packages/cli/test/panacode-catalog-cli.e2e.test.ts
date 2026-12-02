@@ -5,7 +5,7 @@ import path from "node:path"
 import { inventory } from "../../panacode-catalog/src/inventory"
 import { createStore, prepareCatalog } from "../../panacode-catalog/src/store"
 import { referenceMirrors } from "../../panacode-catalog/test/reference-mirrors"
-import { completion, eventually, fixture, model } from "./fixture/panacode-session"
+import { completion, eventually, fixture, model, toolCalls } from "./fixture/panacode-session"
 
 const sourceRoot = process.env.PANACODE_GROK_SOURCE_ROOT
 const browserSkill = "grok-54ce698ed5ee96893aa32fdd"
@@ -103,5 +103,70 @@ test.skipIf(!sourceRoot)(
   },
   180_000,
 ) // Two managed server boots, pinned source installation and physical CLI invocations.
+
+test.skipIf(!sourceRoot)(
+  "announces internal skills before coding or after a file match and loads the pinned skill by name",
+  async () => {
+    if (!sourceRoot) throw new Error("The pinned Grok source checkouts are required")
+    const skill = inventory.skills.find((entry) => entry.id === "grok-e4d98ade58ada664f00edcd4")
+    if (!skill) throw new Error("The pinned React skill is missing")
+    const direct = "Build the expense-splitting app in React."
+    const later = "Create the expense totals component."
+    const denied = "Build the denied project in React."
+    const observations: { scenario: string; suggested: boolean; loaded: boolean }[] = []
+    await using app = await fixture((body) => {
+      if (!body.tools?.some((tool) => tool.function.name === "skill"))
+        return completion("stop", { role: "assistant", content: "Expense project" })
+      const request = body.messages.filter((message) => message.role === "user").at(-1)?.content
+      if (request !== direct && request !== later && request !== denied)
+        return completion("stop", { role: "assistant", content: "Finished" })
+      const serialized = JSON.stringify(body.messages)
+      const suggested = body.messages.some((message) =>
+        message.role === "system" && JSON.stringify(message.content).includes(skill.id),
+      )
+      const loaded = serialized.includes("Pinned revision " + skill.commit) && serialized.includes(skill.sha256)
+      observations.push({ scenario: request, suggested, loaded })
+      if (request === denied || loaded)
+        return completion("stop", { role: "assistant", content: "Finished" })
+      if (request === later && !serialized.includes("fixture_write_totals")) {
+        return toolCalls([{
+          id: "fixture_write_totals",
+          name: "write",
+          args: { path: "src/components/Totals.tsx", content: 'import { useState } from "react"\nexport const state = useState\n' },
+        }])
+      }
+      if (serialized.includes("fixture_load_react"))
+        return completion("stop", { role: "assistant", content: "Could not load the skill" })
+      return toolCalls([{ id: "fixture_load_react", name: "skill", args: { id: skill.name } }])
+    }, { flags: "panacode_capabilities" })
+    const store = createStore(path.join(app.root, "data", "panacode", "capabilities"))
+    const sources = inventory.sources.filter((source) => source.repository === skill.repository)
+    await prepareCatalog(store, { sources, skills: inventory.skills }, { mirrorFor: referenceMirrors(sourceRoot) })
+    await store.setEnabled(skill.id, true)
+    const { api } = await app.boot()
+    const examples = [direct, later, denied]
+    for (const text of examples) {
+      const session = await api.session.create({
+        location: { directory: app.project },
+        model: model(),
+        ...(text === denied && { permissions: [{ action: "skill", resource: skill.id, effect: "deny" }] }),
+      })
+      await api.session.prompt({ sessionID: session.id, text })
+      const settled = await eventually(() => api.session.get({ sessionID: session.id }), (state) =>
+        state.time.idle !== undefined && state.time.idle >= (state.time.busy ?? 0),
+      )
+      expect(settled.outcome).toBe("succeeded")
+    }
+    expect(observations).toEqual([
+      { scenario: direct, suggested: true, loaded: false },
+      { scenario: direct, suggested: false, loaded: true },
+      { scenario: later, suggested: false, loaded: false },
+      { scenario: later, suggested: true, loaded: false },
+      { scenario: later, suggested: false, loaded: true },
+      { scenario: denied, suggested: false, loaded: false },
+    ])
+  },
+  120_000,
+) // Prepares the pinned Vercel source and runs three sessions through the real HTTP service.
 
 const processExec = process.execPath

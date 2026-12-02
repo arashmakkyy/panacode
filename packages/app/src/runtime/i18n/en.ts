@@ -1677,6 +1677,8 @@ export const dict = {
   "panacode.orch.lanes.one": "1 lane",
   "panacode.orch.lanes.other": "{{count}} parallel lanes",
   "panacode.mcp.title": "MCP servers",
+  "panacode.mcp.datadogSite": "Datadog site",
+  "panacode.mcp.chooseSite": "Choose a site",
   "panacode.mcp.add": "Add server",
   "panacode.mcp.summary": "{{connected}} of {{total}} connected",
   "panacode.mcp.resources.one": "1 resource",

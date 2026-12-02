@@ -48,10 +48,16 @@ export const Plugin = {
           output: Output,
           execute: (input, context) =>
             Effect.gen(function* () {
-              if (ImportedSkills.matches(input.id)) {
+              const skill = yield* skills.get(input.id)
+              if (!skill) {
+                const id = ImportedSkills.matches(input.id)
+                  ? input.id
+                  : yield* ImportedSkills.resolveName(global.data, input.id).pipe(Effect.provide(imported))
+
+                if (!id) return yield* unableToLoad(input.id)
                 const loaded = yield* ImportedSkills.load({
                   data: global.data,
-                  id: input.id,
+                  id,
                   requester: "model",
                   invocation: Permission.invocation(context),
                 }).pipe(
@@ -59,10 +65,8 @@ export const Plugin = {
                   Effect.mapError((error) => unableToLoad(input.id, error)),
                 )
                 const { directory, output: content } = ImportedSkills.prepare(loaded)
-                return { output: { directory, content }, content, metadata: { name: loaded.info.name, directory } }
+                return { output: { directory, content }, content, metadata: { skillID: id, name: loaded.info.name, directory } }
               }
-              const skill = yield* skills.get(input.id)
-              if (!skill) return yield* unableToLoad(input.id)
               return yield* Effect.gen(function* () {
                 yield* permission.assert({
                   action: name,

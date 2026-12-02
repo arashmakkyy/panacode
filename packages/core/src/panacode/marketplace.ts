@@ -1,6 +1,7 @@
 export * as PanacodeMarketplace from "./marketplace.js"
 
 import { Schema } from "effect"
+import { componentPrefix } from "@opencode/util/panacode-capability"
 import path from "node:path"
 import { ConfigMarkdown } from "../config/markdown.js"
 
@@ -73,7 +74,7 @@ type Store = { readonly readPinnedText: (source: Source, target: string) => Prom
 type Plugin = Source & { readonly name: string; readonly root: string }
 
 export function componentName(plugin: string, name: string) {
-  return `panacode.grok.${plugin}.${name}`
+  return `${componentPrefix}${plugin}.${name}`
 }
 
 export function needsRemoteSetup(definition: typeof Server.Type) {

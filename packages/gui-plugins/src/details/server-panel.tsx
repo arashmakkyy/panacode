@@ -577,7 +577,7 @@ function useMcp(props: ServiceProps, controllers: McpControllers, close: () => v
     },
   })
 
-  const servers = createMemo(() => (list() ?? []).toSorted((a, b) => a.name.localeCompare(b.name)))
+  const servers = createMemo(() => (list() ?? []).filter(isVisibleConnection).toSorted((a, b) => a.name.localeCompare(b.name)))
 
   return {
     get view() {
@@ -599,6 +599,7 @@ function useMcp(props: ServiceProps, controllers: McpControllers, close: () => v
             const view = createMemo(() => mcpRowView(mcp.state(), server().name, server().status.status))
             const pending = () => view().pending
             const busy = () => view().busy
+            const name = () => serviceName(server().name)
 
             const failure = () => {
               const status = server().status
@@ -651,10 +652,10 @@ function useMcp(props: ServiceProps, controllers: McpControllers, close: () => v
                   <StatusDot
                     status={server().status.status}
                     error={failure()}
-                    label={ctx.t("mcp.error.actionLabel", { name: server().name })}
+                    label={ctx.t("mcp.error.actionLabel", { name: name() })}
                     onClick={showError}
                   />
-                  <TruncatedText text={server().name} class="session-summary-label" />
+                  <TruncatedText text={name()} class="session-summary-label" />
                 </span>
                 <span class="session-mcp-trailing" onClick={(event) => event.stopPropagation()}>
                   <Show
@@ -669,7 +670,7 @@ function useMcp(props: ServiceProps, controllers: McpControllers, close: () => v
                         class="[&_[data-slot=switch-description]]:sr-only"
                         onChange={change}
                       >
-                        <span class="sr-only">{server().name}</span>
+                        <span class="sr-only">{name()}</span>
                       </Switch>
                     }
                   >
@@ -679,7 +680,7 @@ function useMcp(props: ServiceProps, controllers: McpControllers, close: () => v
                       class="session-mcp-sign-in"
                       disabled={pending()}
                       aria-busy={busy()}
-                      aria-label={ctx.t("mcp.signIn.open", { name: server().name })}
+                      aria-label={ctx.t("mcp.signIn.open", { name: name() })}
                       onClick={follow}
                     >
                       {ctx.t(busy() ? "mcp.signingIn" : "mcp.signIn")}
@@ -1572,19 +1573,19 @@ function McpSignInDialog(props: {
 
     if (value.type === "auth-failed") return ctx.t("mcp.signIn.failed", { error: value.message })
 
-    if (value.type === "sync-failed") return ctx.t("mcp.signIn.syncFailed", { name: props.name, error: value.message })
+    if (value.type === "sync-failed") return ctx.t("mcp.signIn.syncFailed", { name: serviceName(props.name), error: value.message })
 
-    return ctx.t("mcp.timedOut", { name: props.name })
+    return ctx.t("mcp.timedOut", { name: serviceName(props.name) })
   }
 
   return (
     <Dialog>
       <DialogHeader>
-        <DialogTitleGroup title={ctx.t("mcp.signIn.open", { name: props.name })} />
+        <DialogTitleGroup title={ctx.t("mcp.signIn.open", { name: serviceName(props.name) })} />
       </DialogHeader>
       <DialogBody>
         <div class="flex flex-col gap-5 px-3 pb-3 text-[13px] font-[440] leading-5 tracking-[-0.04px] text-v2-text-text-muted">
-          <div>{ctx.t("mcp.signIn.description", { name: props.name })}</div>
+          <div>{ctx.t("mcp.signIn.description", { name: serviceName(props.name) })}</div>
           <Show
             when={view().failure}
             fallback={
@@ -1630,3 +1631,4 @@ function McpSignInDialog(props: {
     </Dialog>
   )
 }
+import { isVisibleConnection, serviceName } from "@opencode/util/panacode-capability"

@@ -4,7 +4,12 @@ import { Message } from "@opencode/ai/effect"
 import { and, desc, eq, inArray, sql } from "drizzle-orm"
 import { Cause, Effect, Exit, FiberMap, Layer } from "effect"
 import { Flag } from "../../flag.js"
+import { Global } from "@opencode/util/global"
+import { Config } from "../../config.js"
+import { Location } from "../../location.js"
+import { Skill } from "../../skill.js"
 import { PanacodeAutomationBudget } from "../../panacode/automation-budget.js"
+import { PanacodeSkillDiscovery } from "../../panacode/skill-discovery.js"
 import { PanacodeCheckpoint } from "../../panacode/checkpoint.js"
 import { PanacodeAutomaticInput } from "../../panacode/automatic-input.js"
 import { Database } from "../../database/database.js"
@@ -54,6 +59,7 @@ const layer = Layer.effect(
     const modelTransport = yield* SessionModelTransport.Service
     const db = (yield* Database.Service).db
     const flags = yield* Flag.Service
+    const skillContext = yield* PanacodeSkillDiscovery.make
     const budget = PanacodeAutomationBudget.make(db)
     const compaction = yield* SessionCompaction.Service
     const plugins = yield* Plugin.Service
@@ -272,6 +278,10 @@ const layer = Layer.effect(
           initial: loaded.initial,
           messages: loaded.messages,
         })
+        if (!stepLimitReached) {
+          const guidance = yield* skillContext(loaded, db)
+          if (guidance) transcript.system.push(guidance)
+        }
         const checkpoint = (yield* flags.enabled("panacode_agent_profiles"))
           ? loaded.messages.findLast((message) => message.type === "compaction" && message.status === "completed")
           : undefined
@@ -491,5 +501,9 @@ export const node = makeLocationNode({
     ToolOutput.node,
     Database.node,
     Flag.node,
+    Global.node,
+    Config.node,
+    Location.node,
+    Skill.node,
   ],
 })

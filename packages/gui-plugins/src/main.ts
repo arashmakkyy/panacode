@@ -14,7 +14,7 @@ import wsl from "./wsl"
 import microsoftOffice from "./microsoft-office"
 import sources from "./sources"
 import goal from "./goal"
-import panacodeCatalog from "./panacode-catalog"
+import automationUsage from "./panacode-automation-usage"
 
 /** Built-in plugins with their main entries, by id. Lists every built-in so their ids stay reserved. */
 export const builtins = compose({
@@ -33,5 +33,5 @@ export const builtins = compose({
   "microsoft-office": microsoftOffice,
   sources,
   goal,
-  "panacode-catalog": panacodeCatalog,
+  "panacode-automation-usage": automationUsage,
 })
